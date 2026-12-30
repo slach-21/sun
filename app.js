@@ -53,9 +53,14 @@ function specialRequest(m,v,t){
  modal.querySelector('form').dataset.selection=JSON.stringify({m,v,t:t||null,material:materials[m],variant:catalog[m][v][0],onRequest:true})
  modal.addEventListener('close',()=>modal.classList.remove('specialRequest'),{once:true})
 }
+function jumpServices(){
+ const section=document.querySelector('.services')
+ if(section){section.scrollIntoView({block:'start'});section.querySelector('button').focus({preventScroll:true})}
+}
 function render(){
+ $('drawStart').hidden=p.m===4
  const {m,v,t}=p,variants=catalog[m],rates=variants[v][2]
- $('editor').innerHTML=`<section><div class="between start"><h2><span>1</span>Материал</h2><button class="assist" onclick="guide()">${icon("help",17)} Подобрать по назначению</button></div>
+ $('editor').innerHTML=`<section>${cart.length?'<h3 class="pieceTitle">'+(editing<0?'Новая деталь № '+(cart.length+1):'Изменение детали № '+(editing+1))+'</h3>':''}<div class="between start"><h2><span>1</span>Материал</h2><button class="assist" onclick="guide()">${icon("help",17)} Подобрать по назначению</button></div>
  <div class="grid">${materials.map((name,i)=>opt(i===m,'choose('+i+')',sample(i)+'<b>'+(i===3?'Каминное и противо&shy;пожарное':name)+'</b>'+(i===m?'<i class="tick">'+icon('check',15)+'</i>':''),'mat')).join('')}</div>
  <div class="picks">
  <details class="pick" name="materialPick"><summary>${sample(variants[v][1])}<span><small>Тип · ${money(gross(calc(p).rate))}/м²</small>${variants[v][0]}</span>${icon('down',17)}</summary>
@@ -73,7 +78,7 @@ function render(){
  ${m===3?info('Для противопожарной конструкции подтвердите соответствие требованиям проекта.'):''}
  ${m===2||m===4?info('Минимальная площадь для расчёта '+(m===2?'закалки':'стеклопакета')+' — 0,5 м².'):''}
  </section>
- <section><h2><span>2</span>Размеры и количество</h2><div class="row">${field('Ширина, мм','p.w',p.w)}${field('Длина, мм','p.h',p.h)}<div><label>Количество</label>${stepper('p.n',p.n,'update()')}</div></div></section>
+ <section class="dimensions"><div class="between"><h2><span>2</span>Размеры и количество</h2>${m!==4?link((shapes[p.shape]||'Форма')+' · Чертёж','openStudio()'):''}</div><div class="row">${field(p.shape==='circle'?'Диаметр, мм':'Ширина, мм','p.w',p.w,p.shape==='circle'?'p.h=p.w;update()':'update()')}${p.shape==='circle'?'':field('Длина, мм','p.h',p.h)}<div><label>Количество</label>${stepper('p.n',p.n,'update()')}</div></div></section>
  ${m===4?info('Нестандартные стеклопакеты и обработка — по запросу.'):`<section class="services"><h2><span>3</span>Дополнительные услуги</h2>
  <button class="edgePick" onclick="edgeDialog()">${edgePic(p.edge)}<span><small>Обработка края</small>${['Без обработки · острый край','Техническая шлифовка','Матовая шлифовка','Полировка'][p.edge]}</span>${icon('down',18)}</button>
  <div class="addons">
@@ -87,11 +92,26 @@ function render(){
  ${p.film?`<div class="entry between film">Защитная плёнка ${link('Убрать','p.film=false;render()')}</div>`:''}
  ${p.hinge?hingeOption():''}
  ${p.holes.length||p.cuts.length?'<small class="optional">Укажите размеры и количество для одной детали.</small>':''}
- ${p.holes.map((h,i)=>`<div class="entry hole"><div class="between">Отверстия ${link('Удалить','p.holes.splice('+i+',1);render()')}</div><div class="row">${field('Диаметр, мм','p.holes['+i+'].d',h.d)}${field('Количество','p.holes['+i+'].q',h.q)}</div></div>`).join('')}
- ${p.cuts.map((c,i)=>{const k='p.cuts['+i+'].';return `<div class="entry cut"><div class="between">Вырез ${link('Удалить','p.cuts.splice('+i+',1);render()')}</div><div class="cutChoices">${cuts.map((type,j)=>opt(c.kind===j,k+'kind='+j+';render()',cutPicture(j)+'<b>'+type+'</b><small>'+(j?'Внутри полотна':'От края полотна')+'</small>')).join('')}</div><select aria-label="Сторона" onchange="${k}side=this.selectedIndex;render()"><option>По ширине</option><option ${c.side?'selected':''}>По длине</option></select><div class="row">${field('Ширина, мм',k+'size',c.size)}${field('Глубина, мм',k+'depth',c.depth)}${field('Количество',k+'q',c.q)}</div>${c.hinge?check('Индивидуальный вырез под петлю',k+'hinge',true):''}<small>Размеры выреза — до ⅓ соответствующей стороны.</small></div>`}).join('')}
+ ${p.holes.map((h,i)=>`<div class="entry hole"><div class="between">Отверстия ${link('Удалить','p.holes.splice('+i+',1);render()')}</div><div class="row">${field('Диаметр, мм','p.holes['+i+'].d',h.d)}${field('Количество','p.holes['+i+'].q',h.q)}</div><div class="more">${link('Отступы на чертеже','editGroup(p.holes['+i+'])')}</div></div>`).join('')}
+ ${p.cuts.map((c,i)=>{const k='p.cuts['+i+'].';return `<div class="entry cut"><div class="between">Вырез ${link('Удалить','p.cuts.splice('+i+',1);render()')}</div><div class="cutChoices">${cuts.map((type,j)=>opt(c.kind===j,'setSide(p.cuts['+i+'],'+(j?-1:0)+');render()',cutPicture(j)+'<b>'+type+'</b><small>'+(j?'Внутри полотна':'От края полотна')+'</small>')).join('')}</div>${cutSettings(c,i)}${c.hinge?check('Индивидуальный вырез под петлю',k+'hinge',true):''}<small>Размеры выреза — до ⅓ соответствующей стороны.</small></div>`}).join('')}
+ ${p.holes.length||p.cuts.length||p.hinge?link('Уточнить позиции на чертеже','openStudio()'):''}
  <small class="optional">Для заявки понадобится фото или PDF с размерами.</small></section>`}
  <div class="floating between" id="mobile"></div>`
  update()
+}
+function editGroup(group){
+ const index=geometry(p).findIndex(o=>o.group===group)
+ if(index>=0)openStudio(p,index)
+}
+function cutSettings(c,i){
+ const key='p.cuts['+i+']'
+ const o=geometry(p).find(a=>a.group===c)
+ if(!o)return ''
+ const s=span(p,o)
+ return (c.kind?'':`<label>Сторона стекла<select onchange="setSide(${key},+this.value);render()">${sides.map((n,j)=>'<option value="'+j+'" '+(o.edge===j?'selected':'')+'>'+n+'</option>').join('')}</select></label>`)+
+ `<div class="row">${field('Ширина, мм',key+'.size',c.size)}${field('Глубина, мм',key+'.depth',c.depth)}${field('Количество',key+'.q',c.q)}</div>
+ ${!c.kind&&c.q===1?`<label>До начала выреза ${s.vertical?'сверху':'слева'}, мм<input type="number" step="0.1" min="0" value="${s.offset}" onchange="slideCut(p,geometry(p).find(a=>a.group===${key}),+this.value);update()"></label>`:''}
+ <div class="more">${link('Положение на чертеже','editGroup('+key+')')}</div>`
 }
 function edgeDialog(){
  show('Обработка края',`<div class="grid edges">${edges.map((e,i)=>opt(i===p.edge,'p.edge='+i+';modal.close();render()',edgePic(i)+e+'<small>'+['Острый край','Сняты острые грани','Ровный матовый торец','Гладкий блестящий торец'][i]+'</small>')).join('')}</div>
@@ -151,7 +171,8 @@ function error(){
  if(!ok(p.hinge.q)||p.hinge.q>999||p.w<=p.hinge.diameter+p.hinge.gap||p.h<=p.hinge.q*p.hinge.diameter)return 'Проверьте размеры дверцы и количество петель.'
  }
  if(p.holes.some(h=>!ok(h.q)||!ok(h.d)||h.d>=Math.min(p.w,p.h)))return 'Проверьте диаметр и количество отверстий.'
- if(p.cuts.some(c=>![c.q,c.size,c.depth].every(ok)||3*c.size>(c.side?p.h:p.w)||3*c.depth>(c.side?p.w:p.h)))return 'Проверьте количество и размеры выреза. Предел — ⅓ стороны.'
+ if(p.cuts.some(c=>![c.q,c.size,c.depth].every(ok)||(!c.kind&&(3*c.size>(c.side?p.h:p.w)||3*c.depth>(c.side?p.w:p.h)))))return 'Проверьте количество и размеры выреза. Предел — ⅓ стороны.'
+ return geometryError(p,true)
 }
 function priceLines(r,part){
  const groups=new Map()
@@ -178,22 +199,26 @@ function priceLines(r,part){
  return rows.map(({name,count,cents})=>line(name+(count?' · '+count+' шт.':''),cents==null?nullLabel:money(cents/100))).join('')
 }
 function update(){
- const r=calc(p),err=error(),sum=err||requestOnly(p)?'—':money(gross(r.net)),action=editing<0?'Добавить в заказ':'Сохранить изменения'
+ document.querySelectorAll(".cut").forEach((el,i)=>{const f=el.querySelector('input[step="0.1"]'),o=geometry(p).find(a=>a.group===p.cuts[i]);if(f&&o&&document.activeElement!==f)f.value=span(p,o).offset})
+ const r=calc(p),err=error(),sum=err||requestOnly(p)?'—':money(gross(r.net)),action=editing<0?'Добавить деталь в заказ':'Сохранить изменения'
  $('bag').innerHTML=icon('bag',23)+'<span>'+cart.length+'</span>'
 
- $('summary').innerHTML=`<div class="between"><h2>Ваша деталь</h2><small>№ ${editing<0?cart.length+1:editing+1}</small></div><div class="preview"><button aria-label="Увеличить чертёж" onclick="show('Размеры детали','<div class=preview>'+drawing()+'</div><p>Схема габаритов без отверстий и вырезов.</p>')">${icon('expand',17)}</button>${drawing()}</div>
+ $('summary').innerHTML=`<div class="between"><h2>Ваша деталь</h2><small>№ ${editing<0?cart.length+1:editing+1}</small></div><div class="preview"><button aria-label="Увеличить чертёж" onclick="show('Размеры детали',plan(p))">${icon('expand',17)}</button>${visual()}</div>
+ <div class="viewTools">${link('3D',"viewMode='iso';update()")}${link('Чертёж',"viewMode='flat';update()")}${p.m===4?'':link('Редактировать','openStudio()')}</div>
+ ${geometry(p).some(o=>o.auto)?info('Позиции примерные. Уточните их в редакторе или на эскизе.'):''}
  <div class="stats">${[['Толщина',p.t+' мм'],[p.n>1?'Площадь 1 шт.':'Площадь',num(r.area,r.area<.01?5:2)+' м²'],[p.n>1?'Вес 1 шт. ≈':'Вес ≈',num(r.weight,1)+' кг']].map(([a,b])=>'<div><small>'+a+'</small>'+b+'</div>').join('')}</div>
  <div class="rule"></div><h3>${catalog[p.m][p.v][0]} · ${p.t} мм</h3>
  ${line('Количество',p.n+' шт.')}
  ${priceLines(r,p)}
  <div class="rule"></div><div class="between total">Общая цена<b>${sum}</b></div><small>Включая НДС 24% · без доставки</small>
  ${err?'<p class="error">'+err+'</p>':r.quote?info('Услуги по запросу в сумму не входят.'):''}
- <button class="primary" onclick="add()" ${err?'disabled':''}>${icon('plus')}${action}</button>${cart.length?'<button class="outline wide" onclick="order()">Перейти к заказу ('+cart.length+')</button>':''}`
- mobileVisibility.disconnect()
- mobileVisibility.observe($('summary').querySelector('.primary'))
- $('mobile').innerHTML=`<button class="detailLink" onclick="$('summary').scrollIntoView()">${err?'Проверить':sum+(r.quote?' + услуги':'')}<small>Подробнее ↓</small></button><button class="primary" onclick="add()" ${err?'disabled':''}>${editing<0?'Добавить в заказ':'Сохранить'}</button>`
+ ${!err?'<div class="viewTools">'+link('PDF','downloadPDF()')+link('Ссылка','sharePart()')+'</div>':''}
+ <button class="primary" onclick="add()" ${err?'disabled':''}>${icon('plus')}${action}</button>${cart.length?'<button class="outline wide" onclick="order()">Посмотреть заказ ('+cart.length+')</button>':''}`
+
+
+ $('mobile').innerHTML=`<button class="detailLink" onclick="$('summary').scrollIntoView()">${err?'Проверить':sum+(r.quote?' + услуги':'')}<small>Подробнее ↓</small></button>${p.m===4?'':link('＋ Услуги','jumpServices()')}<button class="primary" onclick="add()" ${err?'disabled':''}>${editing<0?'＋ Добавить деталь':'Сохранить'}</button>`
 }
-const mobileVisibility=new IntersectionObserver(([entry])=>document.body.classList.toggle('viewing',entry.isIntersecting),{threshold:0.95})
+
 const nullLabel='По запросу'
 function show(title,html){
  modal.innerHTML='<div class="between"><h2>'+title+'</h2><button class="close" aria-label="Закрыть" onclick="modal.close()">×</button></div>'+html

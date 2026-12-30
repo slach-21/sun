@@ -8,7 +8,7 @@ function add(){
  save();render();order()
 }
 function edit(i){
- p=i<0?piece():structuredClone(cart[i]);editing=i;more=p.v>=6;modal.close();render();window.scrollTo(0,0)
+ p=i<0?piece():structuredClone(cart[i]);editing=i;more=p.v>=6;modal.close();render();$('editor').scrollIntoView({block:'start'})
 }
 function removeItem(i){
  cart.splice(i,1)
@@ -23,25 +23,25 @@ function contacts(fast){
  <div class="row"><label>Имя<input name="customer" autocomplete="name" required></label><label>Эл. почта<input type="email" name="email" autocomplete="email" required></label></div>
  ${fast?'':'<label id="address">Адрес доставки<input name="address" autocomplete="street-address" required></label>'}
  <details class="comment"><summary>Добавить комментарий</summary><textarea aria-label="Комментарий" name="comment" rows="2" placeholder="Пожелания, модель петли или другие детали"></textarea></details>
- <label class="upload">Фото или PDF с размерами · обязательно<span>＋ Прикрепить файлы</span><output>Файлы не выбраны</output><input onchange="this.previousElementSibling.textContent=Array.from(this.files,f=>f.name).join(', ')||'Файлы не выбраны'" required type="file" name="files" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf" multiple></label><small>До 15 МБ суммарно. Можно приложить несколько файлов.</small>
- <p>Демо. Используйте тестовые данные. Контакты и файлы не отправляются.</p>
+ <label class="upload">Чертёж с размерами · обязательно<small style="display:block;margin-top:6px">Подойдёт фото рисунка от руки или PDF. Укажите размеры всех деталей и отступы для отверстий и вырезов, если они есть.</small><span>＋ Прикрепить фото или PDF</span><output>Файлы не выбраны</output><input oninvalid="if(this.validity.valueMissing)this.closest('form').querySelector('#message').textContent='Прикрепите чертёж с размерами — фото или PDF.'" onchange="this.closest('form').querySelector('#message').textContent='';this.previousElementSibling.textContent=Array.from(this.files,f=>f.name).join(', ')||'Файлы не выбраны'" required type="file" name="files" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf" multiple></label><small>До 15 МБ суммарно.</small>
+
  <div id="message" class="error" role="alert"></div><button class="primary">Проверить заявку</button></form>`
 }
 function quick(include=false){
  const selected=include||requestOnly(p)||JSON.stringify(p)!==JSON.stringify(piece())
  const name=materials[p.m]+' · '+catalog[p.m][p.v][0]+(p.t?' · '+p.t+' мм':'')
- show('Быстрый запрос','<p>Приложите фото или PDF с размерами и оставьте контакты. Остальное уточнит мастер.</p>'+(selected?'<div class="notice"><b>'+name+'</b><p>'+(requestOnly(p)?'Под заказ · цена по запросу':'Выбранные параметры')+'</p><label><input id="includeSize" type="checkbox" '+(p.w!==800||p.h!==600||p.n!==1?'checked':'')+'>Указать '+p.w+' × '+p.h+' мм, '+p.n+' шт.</label><small>'+[edges[p.edge],p.bevel?'Фацет':'',p.film?'Защитная плёнка':'',p.holes.length?'Отверстия':'',p.hinge?p.hinge.model+' × '+p.hinge.q:'',p.cuts.length?'Вырезы':''].filter(Boolean).join(' · ')+'</small></div>':'')+contacts(true))
+ show('Быстрый запрос',(aiReady?'<div class="quickAI">'+link('Распознать с ИИ · фото или PDF','quickImport()')+'</div>':'')+(selected?'<div class="notice"><b>'+name+'</b><p>'+(requestOnly(p)?'Под заказ · цена по запросу':'Выбранные параметры')+'</p><label><input id="includeSize" type="checkbox" '+(p.w!==800||p.h!==600||p.n!==1?'checked':'')+'>Указать '+p.w+' × '+p.h+' мм, '+p.n+' шт.</label><small>'+[edges[p.edge],p.bevel?'Фацет':'',p.film?'Защитная плёнка':'',p.holes.length?'Отверстия':'',p.hinge?p.hinge.model+' × '+p.hinge.q:'',p.cuts.length?'Вырезы':''].filter(Boolean).join(' · ')+'</small></div>':'')+contacts(true))
 }
 function order(){
  if(!cart.length){show('Ваш заказ','<p>В заказе пока нет деталей.</p>'+link('К калькулятору','modal.close()'));return}
  show('Ваш заказ',`<div class="steps">${['Детали','Получение','Контакты'].map((name,i)=>'<button type="button" onclick="checkout('+i+')">'+(i+1)+' · '+name+'</button>').join('')}</div>
- <div id="step0"><div id="items"></div>${link('+ Добавить ещё','edit(-1)')}
- <div id="subtotal"></div>${info('Подготовьте фото или PDF с размерами. Файл понадобится на последнем шаге.')}
+ <div id="step0"><button class="outline nextPiece" onclick="edit(-1)">＋ Добавить ещё одну деталь</button><div id="items"></div>
+ <div id="subtotal"></div>${info('На последнем шаге понадобится чертёж с размерами, даже если вы создали деталь в редакторе.')}
  <button class="primary" onclick="checkout(1)">Выбрать получение →</button></div>
- <div id="step1" hidden><label>Получение<select onchange="zone=this.selectedIndex;totals()" id="zone"></select></label><label id="distance" hidden>Расстояние от Таллинна, км<input id="km" disabled required type="number" step="any" min="1" oninput="totals()"></label><div id="totals"></div>
+ <div id="step1" hidden><label>Получение<select onchange="zone=this.selectedIndex;totals()" id="zone"></select></label>${routePanel()}<label id="distance" hidden>Расстояние от Таллинна, км<input id="km" disabled required type="number" step="any" min="1" oninput="totals()"></label><div id="totals"></div>
  <button class="primary" onclick="checkout(2)">К контактам →</button>
  <button class="link wide" onclick="checkout(0)">← К деталям</button></div>
- <div id="step2" hidden><div id="finalSum"></div>${contacts(false)}<button class="link wide" onclick="checkout(1)">← К получению</button></div>`)
+ <div id="step2" hidden><div id="finalSum"></div><div class="toolRow"><button class="outline" onclick="downloadPDF(false,true)">PDF клиента</button><button class="outline" onclick="downloadPDF(true,true)">PDF мастерской</button></div>${contacts(false)}<button class="link wide" onclick="checkout(1)">← К получению</button></div>`)
  refreshItems()
  checkout(0)
 }
@@ -65,7 +65,7 @@ function refreshItems(){
  lastCourier=courier
  $('zone').replaceChildren(...options.map(name=>new Option(name,name)))
  $('zone').selectedIndex=zone
- $('items').innerHTML=cart.map((c,i)=>`<div class="entry"><b>${i+1}. ${materials[c.m]} · ${catalog[c.m][c.v][0]}</b><p>${c.w} × ${c.h} × ${c.t} мм · ${edges[c.edge]}</p><div id="breakdown${i}"></div><div class="between"><div style="width:125px">${stepper('cart['+i+'].n',c.n,'changeQty('+i+')')}</div><b id="price${i}"></b></div><div class="between more">${link('Изменить','edit('+i+')')}${link('Удалить','removeItem('+i+')')}</div></div>`).join('')
+ $('items').innerHTML=cart.map((c,i)=>`<div class="entry"><b>${i+1}. ${materials[c.m]} · ${catalog[c.m][c.v][0]}</b><p>${shapes[c.shape]||shapes.rect} · ${c.w} × ${c.h} × ${c.t} мм · ${edges[c.edge]}</p><div id="breakdown${i}"></div><div class="between"><div style="width:125px">${stepper('cart['+i+'].n',c.n,'changeQty('+i+')')}</div><b id="price${i}"></b></div><div class="between more">${link('Изменить','edit('+i+')')}${link('Удалить','removeItem('+i+')')}</div></div>`).join('')
  totals()
 }
 function changeQty(i){
@@ -76,17 +76,18 @@ function changeQty(i){
 }
 function totals(){
  const ship=delivery(cart,zone,+$('km').value), needKm=zone===3&&ship.name==='Доставка фирмы'
+ $('routing').hidden=!needKm
  $('distance').hidden=!needKm
  $('km').disabled=!needKm
  if(!needKm)$('km').value=''
- const shippingLabel=ship.packages?'Курьер · '+ship.packages+' уп. × '+money(gross(packagePrice)):ship.name
+ const shippingLabel=ship.packages===1?'Курьер · 1 упаковка':ship.packages?'Курьер · '+ship.packages+' уп. × '+money(gross(packagePrice)):ship.name
  $('address').hidden=!zone;$('address').firstElementChild.disabled=!zone
  const prices=cart.map(calc),net=prices.reduce((s,r,i)=>{ $('breakdown'+i).innerHTML=priceLines(r,cart[i]); $('price'+i).textContent=money(gross(r.net))+(r.quote?' + услуги':'');return s+r.net},0)
  const total=net+(ship.cost||0)
  const pending=prices.some(r=>r.quote)
  $('subtotal').innerHTML='<div class="between total">Без доставки<b>'+money(gross(net))+'</b></div>'+(pending?info('Услуги по запросу в сумму не входят.'):'')
  $('finalSum').innerHTML=line('Итого с НДС',money(gross(total)))+line($('zone').value,ship.cost?'включено '+money(gross(ship.cost)):'бесплатно')+(pending?info('Сумма без услуг по запросу.'):'')
- $('totals').innerHTML=line('Детали',money(gross(net)))+line(shippingLabel,ship.cost==null?'Укажите километры':money(gross(ship.cost)))+line('В том числе НДС 24%',money(total*vat))+'<div class="between total">Итого<b>'+money(gross(total))+'</b></div>'+(prices.some(r=>r.quote)?info('Услуги по запросу оплачиваются отдельно.'):'')+(zone?info(ship.packages?'До 28 кг и 100 × 200 см на упаковку. Тариф одинаковый по всей Эстонии.':needKm?'Тариф от Таллинна — '+money(gross(2))+'/км с НДС.':'Деталь превышает лимит курьера. Доставим транспортом фирмы.'):'')
+ $('totals').innerHTML=line('Детали',money(gross(net)))+line(shippingLabel,ship.cost==null?'Укажите километры':money(gross(ship.cost)))+line('В том числе НДС 24%',money(total*vat))+'<div class="between total">Итого<b>'+money(gross(total))+'</b></div>'+(prices.some(r=>r.quote)?info('Услуги по запросу оплачиваются отдельно.'):'')+(needKm?info('Тариф от Таллинна — '+money(gross(2))+'/км с НДС.'):'')
  return {ship,net,total:gross(total),region:$('zone').value,km:needKm?+$('km').value:null}
 }
 async function submitRequest(e,fast){
@@ -105,6 +106,8 @@ async function submitRequest(e,fast){
  if(t.ship.cost==null){msg.textContent='Укажите расстояние от Таллинна.';return}
  data.set('order',JSON.stringify({...t,items:cart.map(c=>({...c,material:materials[c.m],variant:catalog[c.m][c.v][0],...calc(c)}))}))
  }
- show('Проверка завершена','<p>Демо заполнено. Заказ не оформлен. Данные и файлы не отправлены.</p>'+link('К калькулятору','modal.close()'))
+
+ if(!fast)lastReceipt={id:'',items:structuredClone(cart),delivery:totals()}
+ show('Заявка проверена','<p>Данные не отправлены мастеру.</p>'+(fast?'':receiptButtons())+link('К калькулятору','modal.close()'))
 }
 render()

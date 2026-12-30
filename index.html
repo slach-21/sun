@@ -1,10 +1,15 @@
 <!doctype html>
-<html lang="ru"><head><meta name="robots" content="noindex,nofollow,noarchive"><meta http-equiv="Content-Security-Policy" content="connect-src &apos;none&apos;; form-action &apos;none&apos;"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Калькулятор стекла · Tallinna Klaas</title><link rel="stylesheet" href="style.css"></head>
+<html lang="ru"><head><meta name="robots" content="noindex,nofollow,noarchive"><meta http-equiv="Content-Security-Policy" content="connect-src https://photon.komoot.io https://router.project-osrm.org; form-action &apos;none&apos;"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Калькулятор стекла · Tallinna Klaas</title><link rel="stylesheet" href="style.css?v=a8e1c7c8450d"><link rel="stylesheet" href="studio.css?v=a8e1c7c8450d"></head>
 <body><header><nav><strong><svg width="42" height="42" viewBox="0 0 42 42"><path fill="#007a79" d="M2 9 18 2v31L2 40z"/><path fill="#fea12f" d="M21 9 37 2 21 24z"/><path fill="#00405a" d="M21 27 28 17 41 35 21 40z"/></svg>Tallinna Klaas</strong><button onclick="help()" data-icon="help">Как заказать</button><button id="bag" aria-label="Ваш заказ" onclick="order()"></button></nav></header>
-<main><div class="demo">Демо · Можно проверить расчёт и оформление. Заявки и файлы не отправляются.</div><div class="intro"><h1>Калькулятор стекла</h1><button class="shortcut" onclick="quick()" data-icon="mail"><span>Быстрый запрос <small>По фото или PDF без расчёта на сайте</small></span>↗</button></div><div class="layout"><div id="editor"></div><aside id="summary"></aside></div>
-<footer><button onclick="help()">Как заказать</button> · Предварительный расчёт · Наличие и возможность изготовления подтверждает мастер. <button onclick="quick()">Запросить другой материал ↗</button></footer></main>
+<main><div class="intro"><h1>Калькулятор стекла</h1><button class="link" id="drawStart" onclick="openStudio()">Открыть редактор</button></div>
+<div class="startWays" aria-label="Как начать">
+<button class="way manual" onclick="document.getElementById('editor').scrollIntoView({block:'start'})"><span>Рассчитать самому<small>Выбрать стекло и размеры</small></span></button>
+<button class="way sketchWay" onclick="importSketch()"><span id="scanLabel">Из фото в чертёж<small>Фото или PDF</small></span>
+<span class="miniPair"><img src="two-parts.jpg?v=a8e1c7c8450d" alt="Фото эскиза" width="72" height="48"><i>→</i><span id="smallPlan"></span></span></button>
+<button class="way shortcut" onclick="quick()" data-icon="mail"><span>Быстрый запрос<small>По эскизу без расчёта</small></span></button>
+</div><div class="layout"><div id="editor"></div><aside id="summary"></aside></div>
+<footer><button onclick="help()">Как заказать</button> · <button onclick="quick()">Запросить другой материал ↗</button></footer></main>
 <dialog id="modal"></dialog>
-<script src="pricing.js"></script><script src="app.js"></script><script src="order.js"></script></body></html>
-
+<script src="pricing.js?v=a8e1c7c8450d"></script><script src="app.js?v=a8e1c7c8450d"></script><script src="geometry.js?v=a8e1c7c8450d"></script><script src="studio.js?v=a8e1c7c8450d"></script><script src="export.js?v=a8e1c7c8450d"></script><script src="extras.js?v=a8e1c7c8450d"></script><script src="order.js?v=a8e1c7c8450d"></script></body></html>
 
 

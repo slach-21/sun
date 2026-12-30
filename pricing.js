@@ -29,20 +29,32 @@ const edges=['Без обработки','Техническая','Матова�
 const cuts=['Боковой','Центральный']
 const furnitureHinge={model:'Salice Mini 600 C6C7C39',diameter:26,gap:6,min:4,max:6}
 const piece=()=>({m:0,v:0,t:4,w:800,h:600,n:1,edge:0,film:false,bevel:false,holes:[],cuts:[]})
+function needsCutReview(p,c){
+ return c.kind===1&&(3*c.size>(c.side?p.h:p.w)||3*c.depth>(c.side?p.w:p.h))
+}
 function calc(p){
  const {m,v,t,w,h,edge,holes}=p
- const area=w*h/1e6, perimeter=(w+h)/500, weight=area*(m===4?8:t)*2.5
+ const oval=p.shape==='oval'||p.shape==='circle'
+ const radius=p.shape==='round'?Math.min(p.radius||0,w/2,h/2):0
+ const area=(oval?Math.PI*w*h/4:w*h-(4-Math.PI)*radius*radius)/1e6
+ const perimeter=(oval?Math.PI*(3*(w+h)-Math.sqrt((3*w+h)*(w+3*h)))/2:2*(w+h)-(8-2*Math.PI)*radius)/1000
+ const weight=area*(m===4?8:t)*2.5
  const rate=catalog[m][v][2][t], extra=m===2?temper[t]:0
  if(requestOnly(p))return {area,weight,lines:[],rate:null,quote:true,net:null}
  const lines=[[m===2?'Стекло':materials[m],rate*(m===4?Math.max(.5,area):area)]]
+ if(oval||radius)lines.push([oval?(p.shape==='circle'?'Раскрой круга':'Овальный раскрой'):'Скругление R'+radius,null])
  if(extra) lines.push(['Закалка',extra*Math.max(.5,area)])
  if(m===1&&p.film) lines.push(['Защитная плёнка',area*5])
  if(edge) lines.push([(['','Тех. шлифовка','Матовая шлифовка','Полировка'][edge])+' · '+(+(perimeter*p.n).toFixed(3)).toLocaleString("ru-RU")+' м',edge===1?2.5*perimeter:edge===3&&t>=3?(t<=4?3.5:t<=6?4.5:5)*perimeter:null])
  if(p.bevel) lines.push(['Фацет · '+(+(perimeter*p.n).toFixed(3)).toLocaleString("ru-RU")+' м',bevelRate*perimeter])
  for(const {d,q} of holes) lines.push(['Ø '+d+' мм × '+q,drillingCost(d,q)])
  if(p.hinge) lines.push(['Под петлю · Ø'+p.hinge.diameter+' мм · '+(p.hinge.right?'справа':'слева')+' × '+p.hinge.q,drillingCost(p.hinge.diameter,p.hinge.q)])
- for(const c of p.cuts) lines.push([cuts[c.kind]+' вырез · '+(c.hinge?'мебельная петля':c.depth<=50?'до 50 мм':'более 50 мм')+' × '+c.q,null])
- return {area,weight,lines,cutMultipliers:p.cuts.map(c=>c.kind?1.4:1),rate:rate+extra,quote:lines.some(l=>l[1]==null),net:Math.round(lines.reduce((a,l)=>a+l[1],0)*p.n*100)/100}
+ for(const c of p.cuts){
+ const review=needsCutReview(p,c)
+ const fee=review||c.hinge||c.depth>50?null:15*(c.kind?1.4:1)*c.q
+ lines.push([cuts[c.kind]+' вырез · '+(review?'согласовать с мастером':c.hinge?'мебельная петля':c.depth<=50?'до 50 мм':'более 50 мм')+' × '+c.q,fee])
+ }
+ return {area,weight,lines,review:p.cuts.some(c=>needsCutReview(p,c)),cutMultipliers:p.cuts.map(c=>c.kind?1.4:1),rate:rate+extra,quote:lines.some(l=>l[1]==null),net:Math.round(lines.reduce((a,l)=>a+l[1],0)*p.n*100)/100}
 }
 function drillingCost(d,q){
  const cost=d<5||d>72?null:d<=10?4:d<=20?4.5:d<=25?5:d===26?6.5:d<=50?7:d<=60?7.5:9.5
