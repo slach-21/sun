@@ -1,0 +1,67 @@
+// Tallina klaas.xlsx, Sheet1. Amounts in EUR before VAT.
+const vat = .24
+const materials = ['Стекло','Зеркало','Закалённое стекло','Жаропрочное стекло','Стеклопакет']
+const clear = ['Прозрачное',0,{2:19,3:19,4:20,5:26,6:34,8:51}]
+const tones = {4:31.5,6:42,8:59.5}
+const glass = [clear,['Осветлённое',5,{4:31.5,6:42.5}],['Серое',6,tones],['Бронза',3,tones],['Матовое',7,{4:34}],['Узорчатое',8,{4:50}],['Тёмно-серое',6,{6:70}],['Millenium',8,{4:62}],['Flutes',8,{4:62}],...['9003','9005','1013'].map(n=>['RAL '+n,7,{4:60}])]
+const temper = {4:22,5:24,6:26,8:29}
+const catalog = [
+ [...glass,['Армированное',0,{6:60}],['Триплекс 33.1',2,{6:65}],['Триплекс 44.1',2,{8:68}]],
+ [['Серебро',1,{3:34,4:34,6:45}],['Осветлённое',5,{4:57}],['Серое',6,{4:44}],['Бронза',3,{4:44}]],
+ glass.slice(0,5).map(([name,img,r])=>[name,img,Object.fromEntries(Object.entries(r).filter(([t])=>temper[t]))]),
+ [['Каминное и противопожарное',3,{4:300}]], [['4 / 16 / 4',4,{24:70}]]
+]
+// Empty rates are request-only. Replace these availability lists after stock import.
+const special=[
+ [['Матовое осветлённое',7,{}],['Матовое серое',6,{}],['Матовое бронза',3,{}],['Узорчатое бронза',8,{}],['Узорчатое жёлтое',8,{}],['Триплекс Opal 33.1',2,{}],['Триплекс Opal 44.1',2,{}],['Триплекс осветлённый',5,{}],['Триплекс другой толщины',2,{}]],
+ [['Другой оттенок',1,{}]],
+ [['Другое закалённое',2,{}]],
+ [],
+ [['Другая формула',4,{}]]
+]
+const stockCount=catalog.map(list=>list.length)
+catalog.forEach((list,m)=>list.push(...special[m]))
+const specialThickness=([m,v])=>m===1&&v===1?[6]:[0,2].includes(m)&&v<=4?
+ [...(v===1?[8]:v===4?[6,8]:[]),10,12,15,19].filter(t=>!catalog[m][v][2][t]):[]
+const requestOnly=p=>!catalog[p.m][p.v][2][p.t]
+const bevelRate=2
+const edges=['Без обработки','Техническая','Матовая','Полировка']
+const cuts=['Боковой','Центральный']
+const furnitureHinge={model:'Salice Mini 600 C6C7C39',diameter:26,gap:6,min:4,max:6}
+const piece=()=>({m:0,v:0,t:4,w:800,h:600,n:1,edge:0,film:false,bevel:false,holes:[],cuts:[]})
+function calc(p){
+ const {m,v,t,w,h,edge,holes}=p
+ const area=w*h/1e6, perimeter=(w+h)/500, weight=area*(m===4?8:t)*2.5
+ const rate=catalog[m][v][2][t], extra=m===2?temper[t]:0
+ if(requestOnly(p))return {area,weight,lines:[],rate:null,quote:true,net:null}
+ const lines=[[m===2?'Стекло':materials[m],rate*(m===4?Math.max(.5,area):area)]]
+ if(extra) lines.push(['Закалка',extra*Math.max(.5,area)])
+ if(m===1&&p.film) lines.push(['Защитная плёнка',area*5])
+ if(edge) lines.push([(['','Тех. шлифовка','Матовая шлифовка','Полировка'][edge])+' · '+(+(perimeter*p.n).toFixed(3)).toLocaleString("ru-RU")+' м',edge===1?2.5*perimeter:edge===3&&t>=3?(t<=4?3.5:t<=6?4.5:5)*perimeter:null])
+ if(p.bevel) lines.push(['Фацет · '+(+(perimeter*p.n).toFixed(3)).toLocaleString("ru-RU")+' м',bevelRate*perimeter])
+ for(const {d,q} of holes) lines.push(['Ø '+d+' мм × '+q,drillingCost(d,q)])
+ if(p.hinge) lines.push(['Под петлю · Ø'+p.hinge.diameter+' мм · '+(p.hinge.right?'справа':'слева')+' × '+p.hinge.q,drillingCost(p.hinge.diameter,p.hinge.q)])
+ for(const c of p.cuts) lines.push([cuts[c.kind]+' вырез · '+(c.hinge?'мебельная петля':c.depth<=50?'до 50 мм':'более 50 мм')+' × '+c.q,null])
+ return {area,weight,lines,cutMultipliers:p.cuts.map(c=>c.kind?1.4:1),rate:rate+extra,quote:lines.some(l=>l[1]==null),net:Math.round(lines.reduce((a,l)=>a+l[1],0)*p.n*100)/100}
+}
+function drillingCost(d,q){
+ const cost=d<5||d>72?null:d<=10?4:d<=20?4.5:d<=25?5:d===26?6.5:d<=50?7:d<=60?7.5:9.5
+ return cost===null?null:cost*q
+}
+const packagePrice=30
+function courierFits(p){
+ return Math.round(calc(p).weight*1e6)<=28e6&&Math.min(p.w,p.h)<=1000&&Math.max(p.w,p.h)<=2000
+}
+function delivery(items,zone,km){
+ if(!zone)return {name:'Самовывоз',cost:0}
+ const boxes=[], list=items.map(p=>({...p,kg:Math.round(calc(p).weight*1e6)})).sort((a,b)=>b.kg-a.kg)
+ if(!items.every(courierFits))
+ return {name:'Доставка фирмы',cost:zone===1?45:zone===2?90:km>0?2*km:null}
+ for(const p of list)for(let i=0;i<p.n;i++){
+ const j=boxes.findIndex(k=>k+p.kg<=28e6)
+ if(j<0)boxes.push(p.kg)
+ else boxes[j]+=p.kg
+ }
+ return {name:'Курьер по Эстонии',packages:boxes.length,cost:packagePrice*boxes.length}
+}
+if(typeof module!=='undefined')module.exports={piece,calc,delivery,requestOnly}
