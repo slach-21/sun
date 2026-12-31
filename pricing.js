@@ -33,7 +33,7 @@ function needsCutReview(p,c){
  return (3*c.size>(c.side?p.h:p.w)||3*c.depth>(c.side?p.w:p.h))
 }
 function calc(p){
- const {m,v,t,w,h,edge,holes}=p
+ const {m,v,t,w,h,holes}=p,edge=p.bevel?3:p.edge
  const oval=p.shape==='oval'||p.shape==='circle'
  const radius=p.shape==='round'?Math.min(p.radius||0,w/2,h/2):0
  const area=(oval?Math.PI*w*h/4:w*h-(4-Math.PI)*radius*radius)/1e6

@@ -83,7 +83,7 @@ async function pdfFile(items,production=false,deliveryInfo=null,id='',contact=''
  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(plan(a).replace('width="100%"','width="1200" height="720"'))
  await img.decode();ctx.drawImage(img,90,y,1060,636);y+=665
  }
- row('Край · '+edges[a.edge]+(a.bevel?' · фацет':'')+(a.film?' · защитная плёнка':''))
+ row('Край · '+edges[a.bevel?3:a.edge]+(a.bevel?' · фацет':'')+(a.film?' · защитная плёнка':''))
  if(a.hinge)row(a.hinge.model+' · '+(a.hinge.right?'справа':'слева'))
  if(!production&&ls.length)row('Вид спереди. X от левого края, Y от верхнего, до центра.')
  if(!production)ls.forEach((o,j)=>{
@@ -134,6 +134,7 @@ function safePart(a){
  b.holes=a.holes.map(g=>({q:check(g.q,150),d:check(g.d),points:points(g)}))
  b.cuts=a.cuts.map(g=>({q:check(g.q,150),size:check(g.size),depth:check(g.depth),side:check(g.side,1,0),kind:check(g.kind,1,0),far:!!g.far,points:points(g)}))
  if(a.hinge&&[0,2].includes(m)&&b.t>=4&&b.t<=6)b.hinge={...furnitureHinge,q:check(a.hinge.q,150),right:!!a.hinge.right,points:points(a.hinge)}
+ if(b.bevel)b.edge=3
  if(geometryError(b,true)||m===4&&(b.holes.length||b.cuts.length||b.edge||b.bevel||b.shape!=='rect'))throw Error()
  return b
 }

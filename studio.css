@@ -261,3 +261,7 @@ dialog :is(select,input,textarea){max-width:100%}
 .priceAdds{display:flex;gap:8px}.priceAdds button{flex:1;background:#e4f4f3;color:#006966;padding:10px 0;border-radius:8px;font-size:14px}
 
 #editor .method .link{font-size:13px;padding:4px 0}
+
+.shapeChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:12px}
+#editor .shapeChoices .option{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;padding:8px 2px;font-size:13px;line-height:1.2;text-align:center;min-width:0}
+@media(max-width:550px){.shapeChoices{grid-template-columns:1fr 1fr}#editor .shapeChoices .option{flex-direction:row;font-size:12px}#editor .shapeChoices svg{width:26px;flex-shrink:0}}

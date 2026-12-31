@@ -6,6 +6,7 @@ const num=(n,k=2)=>n.toLocaleString('ru-RU',{maximumFractionDigits:k,minimumFrac
 const money=n=>n==null?'По запросу':num(n)+' €', gross=n=>grossCents(n)/100
 const line=(a,b)=>`<div class="line"><span>${a}</span><b>${b}</b></div>`
 let p=piece(),cart=JSON.parse(localStorage[previewCartKey]||'[]'),editing=-1,more=false,zone=0
+for(const item of cart)if(item.bevel)item.edge=3
 const sample=i=>`<i class="sample" style="background-position:${[.35,50,99.65][i%3]}% ${[.35,50,99.65][Math.floor(i/3)]}%"></i>`
 const opt=(active,action,html,cl='')=>`<button class="option ${cl} ${active?'selected':''}" aria-pressed="${active}" onclick="${action}">${html}</button>`
 const link=(text,action)=>`<button class="link ${/^(Удалить|Убрать)/.test(text)?'danger':''}" onclick="${action}">${text}</button>`
@@ -65,7 +66,28 @@ function jumpServices(){
  const section=document.querySelector('.services')
  if(section){section.scrollIntoView({block:'start'});section.querySelector('button').focus({preventScroll:true})}
 }
+function shapeChoices(){
+ const icons={rect:'<rect x="3" y="4" width="32" height="20"/>',round:'<rect x="3" y="4" width="32" height="20" rx="8"/>',circle:'<circle cx="19" cy="14" r="11"/>',oval:'<ellipse cx="19" cy="14" rx="17" ry="10"/>'}
+ return '<div class="shapeChoices" role="group" aria-label="Форма детали">'+Object.entries(shapes).map(([k,n])=>opt((p.shape||'rect')===k,"pickShape('"+k+"')",'<svg viewBox="0 0 38 28" width="38" height="28" fill="#c6eae9" stroke="#007a79" stroke-width="1.7">'+icons[k]+'</svg>'+n)).join('')+'</div>'
+}
+let previousHeight
+function pickShape(shape){
+ if(shape===p.shape)return
+ if(shape==='circle'){previousHeight={part:p,h:p.h};p.h=p.w}
+ else if(p.shape==='circle'&&previousHeight?.part===p)p.h=previousHeight.h
+ p.shape=shape
+ if(shape==='round')p.radius??=Math.max(1,Math.min(20,Math.floor(Math.min(p.w,p.h)/2)))
+ viewMode='flat'
+ render()
+}
+function removeBevel(){
+ p.bevel=false
+ p.edge=p.beforeBevel??3
+ delete p.beforeBevel
+ render()
+}
 function render(){
+ if(p.bevel)p.edge=3
  $('drawStart').hidden=!manual||p.m===4
  $('builder').classList.toggle('choosing',!manual)
  $('summary').hidden=!manual
@@ -74,7 +96,7 @@ function render(){
  $('editor').innerHTML=`<section>${cart.length?'<h3 class="pieceTitle">'+(editing<0?'Новая деталь № '+(cart.length+1):'Изменение детали № '+(editing+1))+'</h3>':''}<div class="between start"><h2><span>1</span>Материал</h2><button class="assist" onclick="guide()">${icon("help",17)} Подобрать по назначению</button></div>
  <div class="grid">${materials.map((name,i)=>opt(materialChosen&&i===m,'choose('+i+')',sample(i)+'<b>'+(i===3?'Каминное и противо&shy;пожарное':name)+'</b>'+(materialChosen&&i===m?'<i class="tick">'+icon('check',15)+'</i>':''),'mat')).join('')}</div>
  </section>
- <section class="method"><div class="between"><h2><span>2</span>${manual?"Параметры детали":"Как продолжить?"}</h2>${manual?link("Сменить способ","manual=false;render()"):""}</div><div class="picks">
+ <section class="method"><div class="between"><h2><span>2</span>${manual?"Параметры детали":"Как продолжить?"}</h2>${manual?link("Сменить способ","manual=false;render();window.scrollTo(0,0)"):""}</div><div class="picks">
  <details class="pick" name="materialPick"><summary>${sample(variants[v][1])}<span><small>Тип · ${money(gross(calc(p).rate))}/м²</small>${variants[v][0]}</span>${icon('down',17)}</summary>
  <div class="pickOptions">
  <div class="between"><h3>Тип ${m===1?'зеркала':m===4?'стеклопакета':'стекла'}</h3>${link(icon('help',17)+(m===3?' Что учесть?':' В чём разница?'),'typesHelp()')}</div>
@@ -90,7 +112,7 @@ function render(){
  ${m===3?info('Для противопожарной конструкции подтвердите соответствие требованиям проекта.'):''}
  ${m===2||m===4?info('Минимальная площадь для расчёта '+(m===2?'закалки':'стеклопакета')+' — 0,5 м².'):''}
  </section>
- <section class="dimensions"><div class="between"><h2><span>3</span>Размеры и количество</h2>${m!==4?link((shapes[p.shape]||'Форма')+' · Чертёж','openStudio()'):''}</div><div class="row">${field(p.shape==='circle'?'Диаметр, мм':'Ширина, мм','p.w',p.w,p.shape==='circle'?'p.h=p.w;update()':'update()')}${p.shape==='circle'?'':field('Длина, мм','p.h',p.h)}<div><label>Количество</label>${stepper('p.n',p.n,'update()')}</div></div></section>
+ <section class="dimensions"><div class="between"><h2><span>3</span>${m===4?'Размеры и количество':'Форма и размеры'}</h2>${m!==4?link('Чертёж','openStudio()'):''}</div>${m===4?'':shapeChoices()}${p.shape==='round'?field('Радиус углов, мм','p.radius',p.radius):''}<div class="row">${field(p.shape==='circle'?'Диаметр, мм':'Ширина, мм','p.w',p.w,p.shape==='circle'?'p.h=p.w;update()':'update()')}${p.shape==='circle'?'':field('Длина, мм','p.h',p.h)}<div><label>Количество</label>${stepper('p.n',p.n,'update()')}</div></div></section>
  ${m===4?info('Нестандартные стеклопакеты и обработка — по запросу.'):`<section class="services"><h2><span>4</span>Дополнительные услуги</h2>
  <button class="edgePick" onclick="edgeDialog()">${edgePic(p.edge)}<span><small>Обработка края</small>${['Без обработки · острый край','Техническая шлифовка','Матовая шлифовка','Полировка'][p.edge]}</span>${icon('down',18)}</button>
  <div class="addons">
@@ -100,7 +122,7 @@ function render(){
  ${link(icon('plus',16)+(p.holes.length?' Ещё отверстие':' Отверстие'),"addService('hole')")}
  ${link(icon('plus',16)+(p.cuts.length?' Ещё вырез':' Вырез'),"addService('cut')")}
  </div>
- ${p.bevel?`<div class="bevel">${bevelPicture()}<span>Фацет<small>Скос под 45° по периметру</small></span>${link('Убрать','p.bevel=false;render()')}</div>`:''}
+ ${p.bevel?`<div class="bevel">${bevelPicture()}<span>Фацет<small>Скос под 45° по периметру</small></span>${link('Убрать','removeBevel()')}</div>`:''}
  ${p.film?`<div class="entry between film">Защитная плёнка ${link('Убрать','p.film=false;render()')}</div>`:''}
  ${p.hinge?hingeOption():''}
  ${p.holes.length||p.cuts.length?'<small class="optional">Укажите размеры и количество для одной детали.</small>':''}
@@ -110,7 +132,7 @@ function render(){
  <small class="optional important">Для заявки понадобится фото или PDF с размерами.</small></section>`}
  <div class="floating between" id="mobile"></div>`
  if(!manual)$('editor').querySelector('.method').append(ways)
- else $('editor').firstElementChild.insertAdjacentHTML('beforeend','<div class="wayBack">'+link('← Выбрать другой способ','manual=false;render();window.scrollTo(0,0)')+'</div>')
+
  update()
 }
 function editGroup(group){
@@ -128,6 +150,7 @@ function cutSettings(c,i){
  <div class="more">${link('Положение на чертеже','editGroup('+key+')')}</div>`
 }
 function edgeDialog(){
+ if(p.bevel)return show('Полировка края','<p>Для фацета нужна полировка. Чтобы выбрать другую обработку, уберите фацет.</p>'+link('Убрать фацет и выбрать край','removeBevel();edgeDialog()'))
  show('Обработка края',`<div class="grid edges">${edges.map((e,i)=>opt(i===p.edge,'p.edge='+i+';modal.close();render()',edgePic(i)+e+'<small>'+['Острый край','Сняты острые грани','Ровный матовый торец','Гладкий блестящий торец'][i]+'</small>')).join('')}</div>
  ${info('Обработка по всему периметру. Для открытых краёв выберите шлифовку или полировку.')}
 `)
@@ -137,7 +160,7 @@ function addService(kind){
  if(kind==='cut')p.cuts.push({kind:0,side:0,size:50,depth:30,q:1})
  if(kind==='hinge'||kind==='bevel'){
  const unavailable=kind==='hinge'&&(p.t<furnitureHinge.min||p.t>furnitureHinge.max)
- const preview=kind==='hinge'?hingeOption().replace(/<input[^>]*>/,''):'<div class="bevel">'+bevelPicture()+'<span>Декоративный скос под 45° по всему периметру.</span></div>'
+ const preview=kind==='hinge'?hingeOption().replace(/<input[^>]*>/,''):'<div class="bevel">'+bevelPicture()+'<span>Скос под 45° по периметру. Полировка края обязательна и автоматически войдёт в расчёт.</span></div>'
  const action=unavailable?link('К выбору толщины','showThickness()'):`<button class="primary" onclick="confirmExtra('${kind}')">Добавить</button>`
  show(kind==='hinge'?'Под мебельную петлю':'Фацет',preview+action)
  return
@@ -155,7 +178,7 @@ function showThickness(){
 function confirmExtra(kind){
  modal.close()
  if(kind==='hinge')return toggleHinge(true)
- p.bevel=true
+ p.beforeBevel=p.edge;p.bevel=true;p.edge=3
  render()
  focusService('bevel')
 }
@@ -178,6 +201,7 @@ function drawing(){
  <g transform="translate(-13 -14) rotate(-32.2)"><path fill="none" d="M0 -7v14M0 0h-${y*1.18}v-7v14"/><text stroke="none" x="${-y*.59}" y="-8">${p.h} мм</text></g></g></g></svg>`
 }
 function error(){
+ if(p.shape==='round'&&!Number.isInteger(p.radius))return 'Укажите радиус в целых миллиметрах.'
  const ok=n=>Number.isInteger(n)&&n>=1&&n<=9999
  if(![p.w,p.h,p.n].every(ok)||p.n>999)return 'Укажите размеры 1–9999 мм и количество 1–999.'
  if(p.hinge){

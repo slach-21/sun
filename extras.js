@@ -208,7 +208,7 @@ async function routeKm(pair,label,out){
 
 function trialPanel(){
  if(p.m===4)return ''
- return `<button class="trialPhoto" onclick="startExample()"><img src="two-parts.jpg?v=4a17168f7dfd" alt="Фото листа с двумя эскизами"><span>Две детали на одном фото<b>Посмотреть чертежи →</b></span></button>`
+ return `<button class="trialPhoto" onclick="startExample()"><img src="two-parts.jpg?v=0fd3b4949bf3" alt="Фото листа с двумя эскизами"><span>Две детали на одном фото<b>Посмотреть чертежи →</b></span></button>`
 }
 function sketchDraft(a){
  if(!a.width||!a.height||!['rect','oval','circle','round'].includes(a.shape))return null
@@ -244,7 +244,7 @@ function sampleRow(part,i,checked){
 }
 function startExample(){
  const picture=document.createElement('a')
- picture.href='two-parts.jpg?v=4a17168f7dfd';picture.target='_blank';picture.rel='noopener'
+ picture.href='two-parts.jpg?v=0fd3b4949bf3';picture.target='_blank';picture.rel='noopener'
  picture.textContent='Открыть исходное фото ↗'
  scanBatch={example:true,picture,approved:[],parts:sampleParts.map(a=>({...structuredClone(a),m:p.m,v:p.v,t:p.t}))}
  batchList()
