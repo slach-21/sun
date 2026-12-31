@@ -1,4 +1,4 @@
-let orderAttachment=null,riskQueue=cart.length?JSON.parse(localStorage.glassRisk||'[]'):[]
+let orderAttachment=null,riskQueue=cart.length?JSON.parse(localStorage[previewRiskKey]||'[]'):[]
 const riskText='Вырез больше трети стороны. Стекло может сломаться при обработке. Отправьте отдельный запрос, чтобы мастер оценил риск.'
 function riskWarning(){return '<p class="risk" role="alert">'+riskText+'</p>'}
 function attachDrawing(file){
@@ -51,7 +51,7 @@ function outsideOrder(){
  <small>${geometry(a).map(o=>o.d?'Отверстие Ø '+o.d+' мм':(o.edge<0?'Внутренний вырез':'Вырез '+sides[o.edge].toLowerCase())+' '+o.width+' × '+o.height+' мм').join(' · ')}</small></div>
  <div class="riskActions"><p>Вырез больше трети стороны. Есть риск поломки при обработке.</p><div class="between"><button class="outline" onclick="riskRequest(riskQueue[${i}])">Отдельный запрос</button>${link('Убрать','riskQueue.splice('+i+',1);save();drawBasket()')}</div></div></div>`).join('')}</section>`
 }
-function save(){localStorage.glassCart=JSON.stringify(cart);localStorage.glassRisk=JSON.stringify(cart.length?riskQueue:[]);update()}
+function save(){localStorage[previewCartKey]=JSON.stringify(cart);localStorage[previewRiskKey]=JSON.stringify(cart.length?riskQueue:[]);update()}
 function add(){
  if(requestOnly(p)){quick(true);return}
  if(error())return
@@ -156,7 +156,7 @@ function totals(){
  $('distance').hidden=!needKm
  $('km').disabled=!needKm
  if(!needKm)$('km').value=''
- const shippingLabel=ship.packages===1?'Курьер · 1 упаковка':ship.packages?'Курьер · '+ship.packages+' уп. × '+money(gross(packagePrice)):ship.name
+ const shippingLabel=ship.packages===1?'Курьер · 1 упаковка':ship.packages?'Курьер · '+ship.packages+' уп. × '+money(gross(tariffs.courier)):ship.name
  $('address').hidden=!zone;$('address').firstElementChild.disabled=!zone
  const prices=cart.map(calc),net=prices.reduce((s,r,i)=>{ $('breakdown'+i).innerHTML=priceLines(r,cart[i]); $('price'+i).textContent=money(gross(r.net))+(r.quote?' + услуги':'');return s+r.net},0)
  const subtotal=orderGross(cart),total=(Math.round(subtotal*100)+grossCents(ship.cost||0))/100

@@ -137,7 +137,7 @@ function safePart(a){
  if(geometryError(b,true)||m===4&&(b.holes.length||b.cuts.length||b.edge||b.bevel||b.shape!=='rect'))throw Error()
  return b
 }
-async function sharePart(){
+async function sharePart(){if(testMode)return show('Тестовый расчёт','Изменённые цены и материалы доступны только в этом браузере.')
  if(error())return
  const clean=safePart(p)
  const code=btoa(unescape(encodeURIComponent(JSON.stringify(clean))))

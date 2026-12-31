@@ -137,9 +137,9 @@ dialog .hinge{grid-template-columns:48% 1fr}
  .edgePick svg:first-child{width:50px}
  .addons{display:grid;grid-template-columns:1fr 1fr;gap:6px}
  .addons button{font-size:13px;gap:4px;padding:5px}
- #editor section:nth-child(2) .row{display:grid;grid-template-columns:1fr 1fr 1fr}
- #editor section:nth-child(2) .row>*{min-width:0}
- #editor section:nth-child(2) label{font-size:12px;margin-top:10px}
+ #editor section.dimensions .row{display:grid;grid-template-columns:1fr 1fr 1fr}
+ #editor section.dimensions .row>*{min-width:0}
+ #editor section.dimensions label{font-size:12px;margin-top:10px}
  dialog .hinge{grid-template-columns:1fr}
 }
 

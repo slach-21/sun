@@ -171,15 +171,20 @@ dialog :is(select,input,textarea){max-width:100%}
 .sampleRow small{line-height:1.45}
 #original a{display:inline-block;color:#007a79;margin:6px 0}
 #rotateCut[hidden]{display:none}
-.miniPair img[src="two-parts.jpg"]{object-position:center 79%}
+.miniPair img{object-position:right center}
+.trialPhoto{display:grid;gap:8px}
+.trialPhoto img{width:100%;max-width:none;height:auto}
+.trialPhoto b{margin-top:2px}
+.sampleFigure svg,.excludedPreview svg{width:100%;height:112px}
+#smallPlan svg{height:52px;aspect-ratio:auto}
 @media(max-width:420px){.sampleRow{font-size:14px;grid-template-columns:39% 1fr}.sampleRow small{font-size:12px}}
 .sampleRow .reviewFlag{color:#934400;font-weight:600}
 .brand{gap:7px;line-height:1.04;font-size:23px;letter-spacing:-.9px;white-space:nowrap}
 .brand em{color:#007a79;font-weight:500;font-style:normal}
 .brand small{display:block;color:#426175;font-size:12px;letter-spacing:1px;margin-top:5px;font-weight:500}
 .choosing .layout{display:block}
-.choosing #editor>:not(:first-child),.choosing #editor .picks,.choosing #editor .picks~.info{display:none!important}
-.choosing .startWays{margin:22px 0 0;padding-top:20px;border-top:1px solid #dfe7ea}
+.choosing #editor>:not(:first-child):not(.method),.choosing #editor .picks,.choosing #editor .picks~.info{display:none!important}
+.choosing .startWays{margin:14px 0 0}
 .choosing .way{transition:box-shadow .16s,background .16s}
 .choosing .way:hover{background:#e5f6f5;box-shadow:0 2px 6px #00405a17}
 .choosing .way.manual:before{content:'→'}
@@ -214,7 +219,7 @@ dialog :is(select,input,textarea){max-width:100%}
  .basketActions{flex-wrap:wrap;gap:0 12px}
  .basketActions button{font-size:13px}
  #orderHome{margin:14px auto}
- .choosing .startWays{margin-top:14px;padding-top:14px}
+ .choosing .startWays{margin-top:10px;padding-top:0}
 }
 @media(max-width:380px){.brand{font-size:16px}.brand svg{width:30px}nav button[data-icon=help]{font-size:12px}nav button[data-icon=help] svg{display:none}}
 .wayBack{margin-top:14px}.wayBack button{font-size:14px}.riskActions{padding:10px 0 18px}.riskActions button{min-height:44px}
@@ -237,3 +242,22 @@ dialog :is(select,input,textarea){max-width:100%}
 
 .brand #offingLogo{display:block;width:208px;height:auto;max-height:62px}
 @media(max-width:600px){.brand #offingLogo{width:min(48vw,183px)}}
+#testBar,.priceTabs{display:flex;align-items:center;justify-content:center;gap:12px}
+#testBar{background:#003e56;color:white;padding:8px;font-size:13px;flex-wrap:wrap}
+#testBar button,#testBar a{color:white;font-weight:600;background:none;padding:6px}
+#testBar button{background:#007c7a;border-radius:7px}
+.priceTabs{margin:16px 0;gap:4px;background:#edf7f6;border-radius:10px;padding:4px}
+.priceTabs button{flex:1;background:transparent;font-size:14px;padding:10px 3px;border-radius:8px}
+.priceTabs button[aria-pressed=true]{background:#007c7a;color:white}
+#pricePanel form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#pricePanel form>*{min-width:0;margin:0}
+#pricePanel form :is(button,output,div){grid-column:1/-1;color:#006966}
+#pricePanel .primary{color:#003e56}
+#pricePanel .link{display:block;margin:10px auto 0}
+#pricePanel .link[hidden]{display:none}
+#pricePanel label{display:flex;justify-content:space-between;flex-direction:column}
+@media(max-width:540px){#pricePanel form{grid-template-columns:1fr;gap:8px}#testBar{gap:4px;font-size:12px}}
+
+.priceAdds{display:flex;gap:8px}.priceAdds button{flex:1;background:#e4f4f3;color:#006966;padding:10px 0;border-radius:8px;font-size:14px}
+
+#editor .method .link{font-size:13px;padding:4px 0}

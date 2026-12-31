@@ -5,7 +5,7 @@ document.querySelectorAll('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterb
 const num=(n,k=2)=>n.toLocaleString('ru-RU',{maximumFractionDigits:k,minimumFractionDigits:k})
 const money=n=>n==null?'По запросу':num(n)+' €', gross=n=>grossCents(n)/100
 const line=(a,b)=>`<div class="line"><span>${a}</span><b>${b}</b></div>`
-let p=piece(),cart=JSON.parse(localStorage.glassCart||'[]'),editing=-1,more=false,zone=0
+let p=piece(),cart=JSON.parse(localStorage[previewCartKey]||'[]'),editing=-1,more=false,zone=0
 const sample=i=>`<i class="sample" style="background-position:${[.35,50,99.65][i%3]}% ${[.35,50,99.65][Math.floor(i/3)]}%"></i>`
 const opt=(active,action,html,cl='')=>`<button class="option ${cl} ${active?'selected':''}" aria-pressed="${active}" onclick="${action}">${html}</button>`
 const link=(text,action)=>`<button class="link ${/^(Удалить|Убрать)/.test(text)?'danger':''}" onclick="${action}">${text}</button>`
@@ -73,7 +73,8 @@ function render(){
  const {m,v,t}=p,variants=catalog[m],rates=variants[v][2]
  $('editor').innerHTML=`<section>${cart.length?'<h3 class="pieceTitle">'+(editing<0?'Новая деталь № '+(cart.length+1):'Изменение детали № '+(editing+1))+'</h3>':''}<div class="between start"><h2><span>1</span>Материал</h2><button class="assist" onclick="guide()">${icon("help",17)} Подобрать по назначению</button></div>
  <div class="grid">${materials.map((name,i)=>opt(materialChosen&&i===m,'choose('+i+')',sample(i)+'<b>'+(i===3?'Каминное и противо&shy;пожарное':name)+'</b>'+(materialChosen&&i===m?'<i class="tick">'+icon('check',15)+'</i>':''),'mat')).join('')}</div>
- <div class="picks">
+ </section>
+ <section class="method"><div class="between"><h2><span>2</span>${manual?"Параметры детали":"Как продолжить?"}</h2>${manual?link("Сменить способ","manual=false;render()"):""}</div><div class="picks">
  <details class="pick" name="materialPick"><summary>${sample(variants[v][1])}<span><small>Тип · ${money(gross(calc(p).rate))}/м²</small>${variants[v][0]}</span>${icon('down',17)}</summary>
  <div class="pickOptions">
  <div class="between"><h3>Тип ${m===1?'зеркала':m===4?'стеклопакета':'стекла'}</h3>${link(icon('help',17)+(m===3?' Что учесть?':' В чём разница?'),'typesHelp()')}</div>
@@ -89,8 +90,8 @@ function render(){
  ${m===3?info('Для противопожарной конструкции подтвердите соответствие требованиям проекта.'):''}
  ${m===2||m===4?info('Минимальная площадь для расчёта '+(m===2?'закалки':'стеклопакета')+' — 0,5 м².'):''}
  </section>
- <section class="dimensions"><div class="between"><h2><span>2</span>Размеры и количество</h2>${m!==4?link((shapes[p.shape]||'Форма')+' · Чертёж','openStudio()'):''}</div><div class="row">${field(p.shape==='circle'?'Диаметр, мм':'Ширина, мм','p.w',p.w,p.shape==='circle'?'p.h=p.w;update()':'update()')}${p.shape==='circle'?'':field('Длина, мм','p.h',p.h)}<div><label>Количество</label>${stepper('p.n',p.n,'update()')}</div></div></section>
- ${m===4?info('Нестандартные стеклопакеты и обработка — по запросу.'):`<section class="services"><h2><span>3</span>Дополнительные услуги</h2>
+ <section class="dimensions"><div class="between"><h2><span>3</span>Размеры и количество</h2>${m!==4?link((shapes[p.shape]||'Форма')+' · Чертёж','openStudio()'):''}</div><div class="row">${field(p.shape==='circle'?'Диаметр, мм':'Ширина, мм','p.w',p.w,p.shape==='circle'?'p.h=p.w;update()':'update()')}${p.shape==='circle'?'':field('Длина, мм','p.h',p.h)}<div><label>Количество</label>${stepper('p.n',p.n,'update()')}</div></div></section>
+ ${m===4?info('Нестандартные стеклопакеты и обработка — по запросу.'):`<section class="services"><h2><span>4</span>Дополнительные услуги</h2>
  <button class="edgePick" onclick="edgeDialog()">${edgePic(p.edge)}<span><small>Обработка края</small>${['Без обработки · острый край','Техническая шлифовка','Матовая шлифовка','Полировка'][p.edge]}</span>${icon('down',18)}</button>
  <div class="addons">
  ${!p.bevel?link(icon('plus',16)+' Фацет',"addService('bevel')"):''}
@@ -108,7 +109,7 @@ function render(){
  ${p.holes.length||p.cuts.length||p.hinge?link('Уточнить позиции на чертеже','openStudio()'):''}
  <small class="optional important">Для заявки понадобится фото или PDF с размерами.</small></section>`}
  <div class="floating between" id="mobile"></div>`
- if(!manual)$('editor').firstElementChild.append(ways)
+ if(!manual)$('editor').querySelector('.method').append(ways)
  else $('editor').firstElementChild.insertAdjacentHTML('beforeend','<div class="wayBack">'+link('← Выбрать другой способ','manual=false;render();window.scrollTo(0,0)')+'</div>')
  update()
 }

@@ -21,7 +21,7 @@ function batchList(){
  const ready=batch.example&&!count?batch.parts.map(sketchDraft):batch.approved.filter(Boolean)
  const eligible=ready.filter(a=>!calc(a).review).length
  const single=batch.example&&eligible===1&&batch.parts.length===2
- const name=single&&(batch.approved[1]||!count)?'нижнюю':'верхнюю'
+ const name=single&&(batch.approved[1]||!count)?'правую':'левую'
  const entries=batch.parts.map((a,i)=>{
  const b=batch.approved[i]
  const preview=b||sketchDraft(a)
@@ -208,7 +208,7 @@ async function routeKm(pair,label,out){
 
 function trialPanel(){
  if(p.m===4)return ''
- return `<button class="trialPhoto" onclick="startExample()"><img src="two-parts.jpg?v=ca6eafc46c77" alt="Фото листа с двумя эскизами"><span>Две детали на одном фото<small>Пример по фото</small><b>Посмотреть чертежи →</b></span></button>`
+ return `<button class="trialPhoto" onclick="startExample()"><img src="two-parts.jpg?v=4a17168f7dfd" alt="Фото листа с двумя эскизами"><span>Две детали на одном фото<b>Посмотреть чертежи →</b></span></button>`
 }
 function sketchDraft(a){
  if(!a.width||!a.height||!['rect','oval','circle','round'].includes(a.shape))return null
@@ -225,26 +225,26 @@ function sketchDraft(a){
  return part
 }
 const sampleParts=[
- {width:450,height:200,holes:[{diameter:60,x:70,y:45}],cuts:[{side:'inside',width:50,height:70,x:280,y:115}]},
- {width:600,height:400,holes:[{diameter:60,x:340,y:150}],cuts:[{side:'bottom',width:110,height:50,x:300,y:375}]}
+ {width:200,height:450,holes:[{diameter:60,x:45,y:380}],cuts:[{side:'inside',width:70,height:50,x:115,y:170}]},
+ {width:400,height:600,holes:[{diameter:60,x:150,y:260}],cuts:[{side:'right',width:50,height:110,x:375,y:300}]}
 ].map(a=>({...a,shape:'rect',quantity:1,exampleOffsets:true}))
 function sampleFigure(part){
  const w=part.w,h=part.h
  if(part.shape!=='rect'||geometry(part).length!==2||!part.holes.length||!part.cuts.length)return plan(part,-1,false,true)
  const [hole,cut]=geometry(part)
- if(!hole.d||cut.d||![-1,2].includes(cut.edge))return plan(part,-1,false,true)
+ if(!hole.d||cut.d||![-1,1,2].includes(cut.edge))return plan(part,-1,false,true)
  const left=cut.x-cut.width/2,right=left+cut.width,top=cut.y-cut.height/2
  const notch=cut.edge===2?'H'+right+'V'+top+'H'+left+'V'+h:''
- return `<svg viewBox="-12 -12 ${w+24} ${h+24}" role="img" aria-label="Деталь ${w} на ${h} мм" fill="white" stroke="#007a79" stroke-width="4"><path fill="#c6eae9" d="M0 0H${w}V${h}${notch}H0Z"/><circle cx="${hole.x}" cy="${hole.y}" r="${hole.d/2}"/>${cut.edge===2?'':'<rect x="'+left+'" y="'+top+'" width="'+cut.width+'" height="'+cut.height+'"/>'}</svg>`
+ return `<svg viewBox="-12 -12 ${w+24} ${h+24}" role="img" aria-label="Деталь ${w} на ${h} мм" fill="white" stroke="#007a79" stroke-width="4"><path fill="#c6eae9" d="M0 0H${w}${cut.edge===1?'V'+top+'H'+left+'v'+cut.height+'H'+w:''}V${h}${notch}H0Z"/><circle cx="${hole.x}" cy="${hole.y}" r="${hole.d/2}"/>${cut.edge>=0?'':'<rect x="'+left+'" y="'+top+'" width="'+cut.width+'" height="'+cut.height+'"/>'}</svg>`
 }
 $('smallPlan').innerHTML=sampleFigure(sketchDraft(sampleParts[1]))
 function sampleRow(part,i,checked){
- const captions=geometry(part).map(o=>o.d?'Ø '+o.d:(o.edge<0?'Внутри':sides[o.edge])+' '+o.width+' × '+o.height)
+ const captions=geometry(part).map(o=>o.d?'Ø '+o.d:o.edge===1?'Справа '+o.group.size+' мм, глубина '+o.group.depth+' мм':(o.edge<0?'Внутри':sides[o.edge])+' '+o.width+' × '+o.height)
  return `<button class="partReview sampleRow" onclick="inspectPart(${i})"><span class="sampleFigure">${sampleFigure(part)}</span><span>${part.w} × ${part.h} мм<small>${captions.join(' · ')}</small>${calc(part).review?'<small class="reviewFlag">Риск поломки · отдельный запрос</small>':''}<b>${calc(part).review?'Изменить или запросить →':checked?'✓ Проверено':'Проверить →'}</b></span></button>`
 }
 function startExample(){
  const picture=document.createElement('a')
- picture.href='two-parts.jpg?v=ca6eafc46c77';picture.target='_blank';picture.rel='noopener'
+ picture.href='two-parts.jpg?v=4a17168f7dfd';picture.target='_blank';picture.rel='noopener'
  picture.textContent='Открыть исходное фото ↗'
  scanBatch={example:true,picture,approved:[],parts:sampleParts.map(a=>({...structuredClone(a),m:p.m,v:p.v,t:p.t}))}
  batchList()

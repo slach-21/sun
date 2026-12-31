@@ -21,10 +21,10 @@ const special=[
 ]
 const stockCount=catalog.map(list=>list.length)
 catalog.forEach((list,m)=>list.push(...special[m]))
-const specialThickness=([m,v])=>m===1&&v===1?[6]:[0,2].includes(m)&&v<=4?
+const specialThickness=([m,v])=>m===1&&v===1&&!catalog[m][v][2][6]?[6]:[0,2].includes(m)&&v<=4?
  [...(v===1?[8]:v===4?[6,8]:[]),10,12,15,19].filter(t=>!catalog[m][v][2][t]):[]
 const requestOnly=p=>!catalog[p.m][p.v][2][p.t]
-const bevelRate=2
+const tariffs={bevel:2,film:5,cut:15,grind:2.5,courier:30,tallinn:45,harju:90,km:2}
 const edges=['Без обработки','Техническая','Матовая','Полировка']
 const cuts=['Боковой','Центральный']
 const furnitureHinge={model:'Salice Mini 600 C6C7C39',diameter:26,gap:6,min:4,max:6}
@@ -44,14 +44,14 @@ function calc(p){
  const lines=[[m===2?'Стекло':materials[m],rate*(m===4?Math.max(.5,area):area)]]
  if(oval||radius)lines.push([oval?(p.shape==='circle'?'Раскрой круга':'Овальный раскрой'):'Скругление R'+radius,null])
  if(extra) lines.push(['Закалка',extra*Math.max(.5,area)])
- if(m===1&&p.film) lines.push(['Защитная плёнка',area*5])
- if(edge) lines.push([(['','Тех. шлифовка','Матовая шлифовка','Полировка'][edge])+' · '+(+(perimeter*p.n).toFixed(3)).toLocaleString("ru-RU")+' м',edge===1?2.5*perimeter:edge===3&&[3,4,5,6,8].includes(t)?(t<=4?3.5:t<=6?4.5:5)*perimeter:null])
- if(p.bevel) lines.push(['Фацет · '+(+(perimeter*p.n).toFixed(3)).toLocaleString("ru-RU")+' м',bevelRate*perimeter])
+ if(m===1&&p.film) lines.push(['Защитная плёнка',area*tariffs.film])
+ if(edge) lines.push([(['','Тех. шлифовка','Матовая шлифовка','Полировка'][edge])+' · '+(+(perimeter*p.n).toFixed(3)).toLocaleString("ru-RU")+' м',edge===1?tariffs.grind*perimeter:edge===3&&[3,4,5,6,8].includes(t)?(t<=4?3.5:t<=6?4.5:5)*perimeter:null])
+ if(p.bevel) lines.push(['Фацет · '+(+(perimeter*p.n).toFixed(3)).toLocaleString("ru-RU")+' м',tariffs.bevel*perimeter])
  for(const {d,q} of holes) lines.push(['Ø '+d+' мм × '+q,drillingCost(d,q)])
  if(p.hinge) lines.push(['Под петлю · Ø'+p.hinge.diameter+' мм · '+(p.hinge.right?'справа':'слева')+' × '+p.hinge.q,drillingCost(p.hinge.diameter,p.hinge.q)])
  for(const c of p.cuts){
  const review=needsCutReview(p,c)
- const fee=review||c.hinge||c.depth>50?null:15*(c.kind?1.4:1)*c.q
+ const fee=review||c.hinge||c.depth>50?null:tariffs.cut*(c.kind?1.4:1)*c.q
  lines.push([cuts[c.kind]+' вырез · '+(review?'согласовать с мастером':c.hinge?'мебельная петля':c.depth<=50?'до 50 мм':'более 50 мм')+' × '+c.q,fee])
  }
  return {area,weight,lines,review:p.cuts.some(c=>needsCutReview(p,c)),cutMultipliers:p.cuts.map(c=>c.kind?1.4:1),rate:rate+extra,quote:lines.some(l=>l[1]==null),net:Number((lines.reduce((a,l)=>a+l[1],0)*p.n).toFixed(10))}
@@ -63,7 +63,7 @@ function drillingCost(d,q){
 // Round VAT-inclusive prices once per order row, then sum integer cents.
 const grossCents=net=>Math.round(Number((net*(1+vat)*100).toFixed(7)))
 const orderGross=items=>items.reduce((sum,a)=>sum+grossCents(calc(a).net),0)/100
-const packagePrice=30
+
 function packingCount(list){
  const limit=28000000,boxes=[],weights=[]
  let sum=0
@@ -114,7 +114,7 @@ function delivery(items,zone,km){
  if(!zone)return {name:'Самовывоз',cost:0}
  const list=items.map(p=>({...p,kg:Math.round(calc(p).weight*1e6)})).sort((a,b)=>b.kg-a.kg)
  if(!items.every(courierFits))
- return {name:'Доставка фирмы',cost:zone===1?45:zone===2?90:km>0?2*km:null}
+ return {name:'Доставка фирмы',cost:zone===1?tariffs.tallinn:zone===2?tariffs.harju:km>0?tariffs.km*km:null}
  // Heavy pieces that cannot share even with the lightest piece are fixed single packages.
  const lightest=list.at(-1)?.kg||0
  let singles=0
@@ -124,6 +124,6 @@ function delivery(items,zone,km){
  return false
  })
  const packages=singles+packingCount(shared)
- return {name:'Курьер по Эстонии',packages,cost:packagePrice*packages}
+ return {name:'Курьер по Эстонии',packages,cost:tariffs.courier*packages}
 }
 if(typeof module!=='undefined')module.exports={piece,calc,delivery,requestOnly,grossCents,orderGross}
