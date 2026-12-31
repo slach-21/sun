@@ -171,6 +171,7 @@ function openStudio(part=p,index=0,confirm=null){
  zoom=1;viewport=null;toCenter=true
  draft=structuredClone(part);chosen=geometry(draft).length?index:-1
  show('Чертёж детали','<div id="studio"></div>')
+ if(confirm)backTo('К списку деталей',batchList)
  modal.classList.add('editorDialog')
  modal.addEventListener('close',()=>{modal.classList.remove('editorDialog');drag=null},{once:true})
  studioUI()
@@ -193,7 +194,7 @@ function studioUI(){
  ${o.group.q>1?'<small>Размеры и сторона меняются для всей группы. Координаты задаются отдельно.</small>':''}
  <div class="more">${link('Удалить элемент','deleteFeature()')}</div>`:'<p>Выберите шаблон или добавьте элемент вручную.</p>'}
  <details id="dimensionPanel" ${!o||dimensions?'open':''}><summary>Форма и размеры стекла</summary>${shapeInputs(draft)}</details>
- ${studioConfirm?link('К списку деталей','leaveReview()'):''}
+
  <div class="studioBottom"><div id="draftPrice"></div><button id="applyDrawing" class="primary" onclick="applyDrawing()">${studioConfirm?'Подтвердить деталь':'Применить чертёж'}</button></div></div>`
  if(o){
 
@@ -267,23 +268,31 @@ function paint(){
  const r=calc(draft)
  const canTurn=!issue&&cut?.type==='cut'&&cut.edge<0&&needsCutReview(draft,cut.group)&&cut.height<=draft.w/3&&cut.width<=draft.h/3
  $('rotateCut').hidden=!canTurn
- $('conflict').textContent=issue||(r.review?'Размеры сохранятся. Возможность изготовления выреза и цену уточнит мастер.':'')
+ $('conflict').textContent=issue||(r.review?riskText:'')
  $('applyDrawing').disabled=!!issue
- $('applyDrawing').textContent=studioConfirm?(r.review?'Подтвердить для согласования':'Подтвердить деталь'):'Применить чертёж'
+ $('applyDrawing').textContent=r.review?'Отдельный запрос':studioConfirm?'Подтвердить деталь':'Применить чертёж'
  const item=currentPart()
  if(item?.type==='cut'&&!issue){
  const position=draft.cuts.indexOf(item.group)
  const fee=r.lines[r.lines.length-draft.cuts.length+position][1]
  $('readout').textContent+=' · '+(fee===null?'По запросу':money(gross(fee*draft.n)))
  }
- $('draftPrice').textContent=issue?'':'Общая цена · '+money(gross(r.net))+(r.quote?' + услуги по запросу':'')
+ $('draftPrice').textContent=issue||r.review?'':'Общая цена · '+money(gross(r.net))+(r.quote?' + услуги по запросу':'')
 }
-function leaveReview(){studioConfirm=null;modal.classList.remove('editorDialog');batchList()}
+
 function applyDrawing(){
  if(draftError())return
  geometry(draft).forEach(o=>positionFeature(o,o.x,o.y))
+ if(calc(draft).review){
+ const batch=!!studioConfirm,previous=dialogBack
+ studioConfirm=null;modal.classList.remove('editorDialog')
+ if(!batch){p=draft;manual=materialChosen=true;render()}
+ riskRequest(draft,batch?scanBatch?.file:uploadFile,batch)
+ if(previous&&!batch)backTo('К эскизу и размерам',previous)
+ return
+ }
  if(studioConfirm){const done=studioConfirm;studioConfirm=null;modal.classList.remove('editorDialog');done(draft);return}
- p=draft;viewMode='flat';modal.close();render()
+ p=draft;manual=materialChosen=true;viewMode='flat';modal.close();render()
 }
 
 document.addEventListener('pointerdown',e=>{
@@ -310,7 +319,7 @@ document.addEventListener('pointermove',e=>{
  viewport=[bounds(x-dx*k,-20,620-vw),bounds(y-dy*k,-25,385-vh),vw,vh]
  }else if(drag.depth){
  const value=initial+[dy,-dx,-dy,dx][o.edge]
- o.group.depth=bounds(Math.round(value),1,Math.floor((o.edge%2?w:h)/3))
+ o.group.depth=bounds(Math.round(value),1,Math.max(1,(o.edge%2?w:h)-1))
  $('measure-depth').value=o.group.depth
  }else if(o.type==='cut'){
  moveCut(draft,currentPart(),o.x+dx,o.y+dy,Math.min(7,4/(k*zoom)))

@@ -108,7 +108,7 @@ dialog .edges svg{max-width:118px}
 dialog .hinge{grid-template-columns:48% 1fr}
 .hole,.cut,.hingeBox,.bevel,.film{scroll-margin-bottom:95px}
 .comment{margin:12px 0 0}
-.comment summary{cursor:pointer;color:#007a79;font-weight:600;font-size:14px}
+.comment small{display:inline;font-size:13px;font-weight:400;margin-left:4px}.comment textarea{display:block;width:100%;margin-top:7px;resize:vertical;min-height:70px;font-weight:400}
 @media(min-width:851px){.intro{margin:18px 0}nav{height:70px}}
 @media(max-width:560px){
  #editor section{padding:13px;margin-bottom:10px}
@@ -144,3 +144,5 @@ dialog .hinge{grid-template-columns:48% 1fr}
 }
 
 
+
+.contactRow{align-items:flex-end}.contactRow small{display:inline;font-size:12px;font-weight:400}.contactRow label{min-width:0;flex:1}.contactRow input{width:100%}@media(max-width:520px){.contactRow{display:block}}

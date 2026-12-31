@@ -55,7 +55,7 @@ function geometryError(a,allowReview=false){
  if(ls.length>150)return 'Для более 150 элементов воспользуйтесь быстрым запросом.'
  for(const [i,o] of ls.entries()){
  if(o.edge>=0&&['circle','oval'].includes(a.shape))return 'Боковой вырез на криволинейном краю согласуйте через быстрый запрос.'
- if(o.type==='cut'&&!(allowReview&&o.group.kind===1)&&(o.width>a.w/3||o.height>a.h/3))return 'Вырез №'+(i+1)+' превышает ⅓ стороны.'
+ if(o.type==='cut'&&!allowReview&&(o.width>a.w/3||o.height>a.h/3))return 'Вырез №'+(i+1)+' превышает ⅓ стороны.'
  const x=o.x-o.width/2,y=o.y-o.height/2
  const within=[x,x+o.width].every(u=>[y,y+o.height].every(v=>inside(a,u,v)))
  if(!within||o.edge<0&&(x<=0||y<=0||x+o.width>=a.w||y+o.height>=a.h))return 'Элемент №'+(i+1)+' слишком близко к краю или выходит за контур.'

@@ -30,7 +30,7 @@ const cuts=['Боковой','Центральный']
 const furnitureHinge={model:'Salice Mini 600 C6C7C39',diameter:26,gap:6,min:4,max:6}
 const piece=()=>({m:0,v:0,t:4,w:800,h:600,n:1,edge:0,film:false,bevel:false,holes:[],cuts:[]})
 function needsCutReview(p,c){
- return c.kind===1&&(3*c.size>(c.side?p.h:p.w)||3*c.depth>(c.side?p.w:p.h))
+ return (3*c.size>(c.side?p.h:p.w)||3*c.depth>(c.side?p.w:p.h))
 }
 function calc(p){
  const {m,v,t,w,h,edge,holes}=p
@@ -45,7 +45,7 @@ function calc(p){
  if(oval||radius)lines.push([oval?(p.shape==='circle'?'Раскрой круга':'Овальный раскрой'):'Скругление R'+radius,null])
  if(extra) lines.push(['Закалка',extra*Math.max(.5,area)])
  if(m===1&&p.film) lines.push(['Защитная плёнка',area*5])
- if(edge) lines.push([(['','Тех. шлифовка','Матовая шлифовка','Полировка'][edge])+' · '+(+(perimeter*p.n).toFixed(3)).toLocaleString("ru-RU")+' м',edge===1?2.5*perimeter:edge===3&&t>=3?(t<=4?3.5:t<=6?4.5:5)*perimeter:null])
+ if(edge) lines.push([(['','Тех. шлифовка','Матовая шлифовка','Полировка'][edge])+' · '+(+(perimeter*p.n).toFixed(3)).toLocaleString("ru-RU")+' м',edge===1?2.5*perimeter:edge===3&&[3,4,5,6,8].includes(t)?(t<=4?3.5:t<=6?4.5:5)*perimeter:null])
  if(p.bevel) lines.push(['Фацет · '+(+(perimeter*p.n).toFixed(3)).toLocaleString("ru-RU")+' м',bevelRate*perimeter])
  for(const {d,q} of holes) lines.push(['Ø '+d+' мм × '+q,drillingCost(d,q)])
  if(p.hinge) lines.push(['Под петлю · Ø'+p.hinge.diameter+' мм · '+(p.hinge.right?'справа':'слева')+' × '+p.hinge.q,drillingCost(p.hinge.diameter,p.hinge.q)])
@@ -54,26 +54,76 @@ function calc(p){
  const fee=review||c.hinge||c.depth>50?null:15*(c.kind?1.4:1)*c.q
  lines.push([cuts[c.kind]+' вырез · '+(review?'согласовать с мастером':c.hinge?'мебельная петля':c.depth<=50?'до 50 мм':'более 50 мм')+' × '+c.q,fee])
  }
- return {area,weight,lines,review:p.cuts.some(c=>needsCutReview(p,c)),cutMultipliers:p.cuts.map(c=>c.kind?1.4:1),rate:rate+extra,quote:lines.some(l=>l[1]==null),net:Math.round(lines.reduce((a,l)=>a+l[1],0)*p.n*100)/100}
+ return {area,weight,lines,review:p.cuts.some(c=>needsCutReview(p,c)),cutMultipliers:p.cuts.map(c=>c.kind?1.4:1),rate:rate+extra,quote:lines.some(l=>l[1]==null),net:Number((lines.reduce((a,l)=>a+l[1],0)*p.n).toFixed(10))}
 }
 function drillingCost(d,q){
  const cost=d<5||d>72?null:d<=10?4:d<=20?4.5:d<=25?5:d===26?6.5:d<=50?7:d<=60?7.5:9.5
  return cost===null?null:cost*q
 }
+// Round VAT-inclusive prices once per order row, then sum integer cents.
+const grossCents=net=>Math.round(Number((net*(1+vat)*100).toFixed(7)))
+const orderGross=items=>items.reduce((sum,a)=>sum+grossCents(calc(a).net),0)/100
 const packagePrice=30
+function packingCount(list){
+ const limit=28000000,boxes=[],weights=[]
+ let sum=0
+ for(const {kg,n} of list){
+ sum+=kg*n
+ if(weights.length<65)weights.push(...Array(Math.min(n,65-weights.length)).fill(kg))
+ let remaining=n
+ for(let j=0;j<boxes.length&&remaining;j++){
+ const used=Math.min(remaining,Math.floor((limit-boxes[j])/kg))
+ boxes[j]+=used*kg;remaining-=used
+ }
+ while(remaining>0){
+ const used=Math.min(remaining,Math.floor(limit/kg))
+ if(used<1)return Infinity
+ boxes.push(used*kg);remaining-=used
+ }
+ }
+ // The greedy packing is a valid upper bound. Try smaller counts, skipping symmetric boxes.
+ const min=Math.max(Math.ceil(sum/limit),weights.filter(k=>2*k>limit).length)
+ if(weights.length>64||min===boxes.length)return boxes.length
+ let budget=80000
+ for(let count=min;count<boxes.length&&budget>0;count++){
+ const used=Array(count).fill(0),visited=new Set()
+ function fit(i){
+ if(i===weights.length)return true
+ // Only the multiset of remaining capacities matters, not box order.
+ const key=i+':'+used.slice().sort((a,b)=>a-b).join(',')
+ if(visited.has(key)||--budget<=0)return false
+ visited.add(key)
+ const seen=new Set()
+ for(let j=0;j<count;j++){
+ if(used[j]+weights[i]>limit||seen.has(used[j]))continue
+ seen.add(used[j]);used[j]+=weights[i]
+ if(fit(i+1))return true
+ used[j]-=weights[i]
+ if(!used[j]||budget<=0)break
+ }
+ return false
+ }
+ if(fit(0))return count
+ }
+ return boxes.length
+}
 function courierFits(p){
  return Math.round(calc(p).weight*1e6)<=28e6&&Math.min(p.w,p.h)<=1000&&Math.max(p.w,p.h)<=2000
 }
 function delivery(items,zone,km){
  if(!zone)return {name:'Самовывоз',cost:0}
- const boxes=[], list=items.map(p=>({...p,kg:Math.round(calc(p).weight*1e6)})).sort((a,b)=>b.kg-a.kg)
+ const list=items.map(p=>({...p,kg:Math.round(calc(p).weight*1e6)})).sort((a,b)=>b.kg-a.kg)
  if(!items.every(courierFits))
  return {name:'Доставка фирмы',cost:zone===1?45:zone===2?90:km>0?2*km:null}
- for(const p of list)for(let i=0;i<p.n;i++){
- const j=boxes.findIndex(k=>k+p.kg<=28e6)
- if(j<0)boxes.push(p.kg)
- else boxes[j]+=p.kg
- }
- return {name:'Курьер по Эстонии',packages:boxes.length,cost:packagePrice*boxes.length}
+ // Heavy pieces that cannot share even with the lightest piece are fixed single packages.
+ const lightest=list.at(-1)?.kg||0
+ let singles=0
+ const shared=list.filter(a=>{
+ if(a.kg+lightest<=28000000)return true
+ singles+=a.n
+ return false
+ })
+ const packages=singles+packingCount(shared)
+ return {name:'Курьер по Эстонии',packages,cost:packagePrice*packages}
 }
-if(typeof module!=='undefined')module.exports={piece,calc,delivery,requestOnly}
+if(typeof module!=='undefined')module.exports={piece,calc,delivery,requestOnly,grossCents,orderGross}

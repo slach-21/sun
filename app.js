@@ -3,14 +3,22 @@ const icons={help:'M12 22a10 10 0 1 1 0-20 10 10 0 1 1 0 20M9 9a3 3 0 1 1 5 2l-2
 const icon=(i,n=20)=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[i]}"/></svg>`
 document.querySelectorAll('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.icon)))
 const num=(n,k=2)=>n.toLocaleString('ru-RU',{maximumFractionDigits:k,minimumFractionDigits:k})
-const money=n=>n==null?'По запросу':num(n)+' €', gross=n=>n*(1+vat)
+const money=n=>n==null?'По запросу':num(n)+' €', gross=n=>grossCents(n)/100
 const line=(a,b)=>`<div class="line"><span>${a}</span><b>${b}</b></div>`
 let p=piece(),cart=JSON.parse(localStorage.glassCart||'[]'),editing=-1,more=false,zone=0
 const sample=i=>`<i class="sample" style="background-position:${[.35,50,99.65][i%3]}% ${[.35,50,99.65][Math.floor(i/3)]}%"></i>`
 const opt=(active,action,html,cl='')=>`<button class="option ${cl} ${active?'selected':''}" aria-pressed="${active}" onclick="${action}">${html}</button>`
-const link=(text,action)=>`<button class="link" onclick="${action}">${text}</button>`
+const link=(text,action)=>`<button class="link ${/^(Удалить|Убрать)/.test(text)?'danger':''}" onclick="${action}">${text}</button>`
 const info=t=>`<div class="info">${icon('info',17)}${t}</div>`
+const ways=document.querySelector('.startWays')
+let manual=location.hash.startsWith('#part='),materialChosen=manual
+function startManual(){
+ manual=materialChosen=true
+ render()
+ document.querySelector('.picks').scrollIntoView({block:'center'})
+}
 function choose(m,v=0){
+ materialChosen=true
  const rates=catalog[m][v][2]
  if(!Object.keys(rates).length)return specialRequest(m,v,0)
  if(m!==p.m){p={...piece(),w:p.w,h:p.h,n:p.n};more=false}
@@ -58,10 +66,13 @@ function jumpServices(){
  if(section){section.scrollIntoView({block:'start'});section.querySelector('button').focus({preventScroll:true})}
 }
 function render(){
- $('drawStart').hidden=p.m===4
+ $('drawStart').hidden=!manual||p.m===4
+ $('builder').classList.toggle('choosing',!manual)
+ $('summary').hidden=!manual
+ ways.remove()
  const {m,v,t}=p,variants=catalog[m],rates=variants[v][2]
  $('editor').innerHTML=`<section>${cart.length?'<h3 class="pieceTitle">'+(editing<0?'Новая деталь № '+(cart.length+1):'Изменение детали № '+(editing+1))+'</h3>':''}<div class="between start"><h2><span>1</span>Материал</h2><button class="assist" onclick="guide()">${icon("help",17)} Подобрать по назначению</button></div>
- <div class="grid">${materials.map((name,i)=>opt(i===m,'choose('+i+')',sample(i)+'<b>'+(i===3?'Каминное и противо&shy;пожарное':name)+'</b>'+(i===m?'<i class="tick">'+icon('check',15)+'</i>':''),'mat')).join('')}</div>
+ <div class="grid">${materials.map((name,i)=>opt(materialChosen&&i===m,'choose('+i+')',sample(i)+'<b>'+(i===3?'Каминное и противо&shy;пожарное':name)+'</b>'+(materialChosen&&i===m?'<i class="tick">'+icon('check',15)+'</i>':''),'mat')).join('')}</div>
  <div class="picks">
  <details class="pick" name="materialPick"><summary>${sample(variants[v][1])}<span><small>Тип · ${money(gross(calc(p).rate))}/м²</small>${variants[v][0]}</span>${icon('down',17)}</summary>
  <div class="pickOptions">
@@ -95,8 +106,10 @@ function render(){
  ${p.holes.map((h,i)=>`<div class="entry hole"><div class="between">Отверстия ${link('Удалить','p.holes.splice('+i+',1);render()')}</div><div class="row">${field('Диаметр, мм','p.holes['+i+'].d',h.d)}${field('Количество','p.holes['+i+'].q',h.q)}</div><div class="more">${link('Отступы на чертеже','editGroup(p.holes['+i+'])')}</div></div>`).join('')}
  ${p.cuts.map((c,i)=>{const k='p.cuts['+i+'].';return `<div class="entry cut"><div class="between">Вырез ${link('Удалить','p.cuts.splice('+i+',1);render()')}</div><div class="cutChoices">${cuts.map((type,j)=>opt(c.kind===j,'setSide(p.cuts['+i+'],'+(j?-1:0)+');render()',cutPicture(j)+'<b>'+type+'</b><small>'+(j?'Внутри полотна':'От края полотна')+'</small>')).join('')}</div>${cutSettings(c,i)}${c.hinge?check('Индивидуальный вырез под петлю',k+'hinge',true):''}<small>Размеры выреза — до ⅓ соответствующей стороны.</small></div>`}).join('')}
  ${p.holes.length||p.cuts.length||p.hinge?link('Уточнить позиции на чертеже','openStudio()'):''}
- <small class="optional">Для заявки понадобится фото или PDF с размерами.</small></section>`}
+ <small class="optional important">Для заявки понадобится фото или PDF с размерами.</small></section>`}
  <div class="floating between" id="mobile"></div>`
+ if(!manual)$('editor').firstElementChild.append(ways)
+ else $('editor').firstElementChild.insertAdjacentHTML('beforeend','<div class="wayBack">'+link('← Выбрать другой способ','manual=false;render();window.scrollTo(0,0)')+'</div>')
  update()
 }
 function editGroup(group){
@@ -171,7 +184,7 @@ function error(){
  if(!ok(p.hinge.q)||p.hinge.q>999||p.w<=p.hinge.diameter+p.hinge.gap||p.h<=p.hinge.q*p.hinge.diameter)return 'Проверьте размеры дверцы и количество петель.'
  }
  if(p.holes.some(h=>!ok(h.q)||!ok(h.d)||h.d>=Math.min(p.w,p.h)))return 'Проверьте диаметр и количество отверстий.'
- if(p.cuts.some(c=>![c.q,c.size,c.depth].every(ok)||(!c.kind&&(3*c.size>(c.side?p.h:p.w)||3*c.depth>(c.side?p.w:p.h)))))return 'Проверьте количество и размеры выреза. Предел — ⅓ стороны.'
+ if(p.cuts.some(c=>![c.q,c.size,c.depth].every(ok)))return 'Проверьте количество и размеры выреза.'
  return geometryError(p,true)
 }
 function priceLines(r,part){
@@ -188,11 +201,11 @@ function priceLines(r,part){
  const rows=Array.from(groups.values())
  const priced=rows.filter(row=>row.value!==null)
  for(const row of priced){
- const exact=gross(row.value)*100
+ const exact=row.value*(1+vat)*100
  row.cents=Math.floor(exact)
  row.fraction=exact-row.cents
  }
- let remainder=Math.round(gross(r.net)*100)-priced.reduce((sum,row)=>sum+row.cents,0)
+ let remainder=grossCents(r.net)-priced.reduce((sum,row)=>sum+row.cents,0)
  priced.sort((a,b)=>b.fraction-a.fraction)
  for(let i=0;i<remainder;i++)priced[i%priced.length].cents++
  if(remainder<0)priced.at(-1).cents+=remainder
@@ -200,7 +213,11 @@ function priceLines(r,part){
 }
 function update(){
  document.querySelectorAll(".cut").forEach((el,i)=>{const f=el.querySelector('input[step="0.1"]'),o=geometry(p).find(a=>a.group===p.cuts[i]);if(f&&o&&document.activeElement!==f)f.value=span(p,o).offset})
- const r=calc(p),err=error(),sum=err||requestOnly(p)?'—':money(gross(r.net)),action=editing<0?'Добавить деталь в заказ':'Сохранить изменения'
+ document.querySelectorAll('.cut').forEach((el,i)=>{const hint=el.lastElementChild;if(!hint||!p.cuts[i])return
+ const risk=needsCutReview(p,p.cuts[i])
+ hint.classList.toggle('danger',risk)
+ hint.textContent=risk?riskText:'Размеры выреза — до ⅓ соответствующей стороны.'})
+ const r=calc(p),err=error(),sum=err||requestOnly(p)?'—':r.review?'По запросу':money(gross(r.net)),action=r.review?'Отдельный запрос':editing<0?'Добавить деталь в заказ':'Сохранить изменения'
  $('bag').innerHTML=icon('bag',23)+'<span>'+cart.length+'</span>'
 
  $('summary').innerHTML=`<div class="between"><h2>Ваша деталь</h2><small>№ ${editing<0?cart.length+1:editing+1}</small></div><div class="preview"><button aria-label="Увеличить чертёж" onclick="show('Размеры детали',plan(p))">${icon('expand',17)}</button>${visual()}</div>
@@ -209,19 +226,39 @@ function update(){
  <div class="stats">${[['Толщина',p.t+' мм'],[p.n>1?'Площадь 1 шт.':'Площадь',num(r.area,r.area<.01?5:2)+' м²'],[p.n>1?'Вес 1 шт. ≈':'Вес ≈',num(r.weight,1)+' кг']].map(([a,b])=>'<div><small>'+a+'</small>'+b+'</div>').join('')}</div>
  <div class="rule"></div><h3>${catalog[p.m][p.v][0]} · ${p.t} мм</h3>
  ${line('Количество',p.n+' шт.')}
- ${priceLines(r,p)}
+ ${r.review?'':priceLines(r,p)}
  <div class="rule"></div><div class="between total">Общая цена<b>${sum}</b></div><small>Включая НДС 24% · без доставки</small>
- ${err?'<p class="error">'+err+'</p>':r.quote?info('Услуги по запросу в сумму не входят.'):''}
- ${!err?'<div class="viewTools">'+link('PDF','downloadPDF()')+link('Ссылка','sharePart()')+'</div>':''}
+ ${err?'<p class="error">'+err+'</p>':r.review?riskWarning():r.quote?info('Услуги по запросу в сумму не входят.'):''}
+ ${!err&&!r.review?'<div class="viewTools">'+link('Скачать расчёт (PDF)','downloadPDF()')+link('Ссылка на деталь','sharePart()')+'</div>':''}
  <button class="primary" onclick="add()" ${err?'disabled':''}>${icon('plus')}${action}</button>${cart.length?'<button class="outline wide" onclick="order()">Посмотреть заказ ('+cart.length+')</button>':''}`
 
 
- $('mobile').innerHTML=`<button class="detailLink" onclick="$('summary').scrollIntoView()">${err?'Проверить':sum+(r.quote?' + услуги':'')}<small>Подробнее ↓</small></button>${p.m===4?'':link('＋ Услуги','jumpServices()')}<button class="primary" onclick="add()" ${err?'disabled':''}>${editing<0?'＋ Добавить деталь':'Сохранить'}</button>`
+ $('mobile').innerHTML=`<button class="detailLink" onclick="$('summary').scrollIntoView()">${err?'Проверить':sum+(r.quote&&!r.review?' + услуги':'')}<small>Подробнее ↓</small></button>${p.m===4?'':link('＋ Услуги','jumpServices()')}<button class="primary" onclick="add()" ${err?'disabled':''}>${r.review?'Отдельный запрос':editing<0?'＋ Добавить деталь':'Сохранить'}</button>`
 }
 
 const nullLabel='По запросу'
+let dialogBack=null
+function dismissDialog(){
+ if(dialogBack)dialogBack()
+ else modal.close()
+}
+modal.addEventListener('cancel',e=>{if(dialogBack){e.preventDefault();dismissDialog()}})
+function backTo(label,go){
+ modal.querySelector('.returnSketch')?.remove()
+ dialogBack=()=>{
+  dialogBack=null;studioConfirm=null;drag=null
+  modal.classList.remove('editorDialog')
+  go()
+ }
+ const btn=document.createElement('button')
+ btn.className='link returnSketch';btn.type='button';btn.textContent='← '+label
+ btn.onclick=dismissDialog
+ modal.firstElementChild.after(btn)
+ modal.querySelector('.close').setAttribute('aria-label',label)
+}
 function show(title,html){
- modal.innerHTML='<div class="between"><h2>'+title+'</h2><button class="close" aria-label="Закрыть" onclick="modal.close()">×</button></div>'+html
+ dialogBack=null
+ modal.innerHTML='<div class="between"><h2>'+title+'</h2><button class="close" aria-label="Закрыть" onclick="dismissDialog()">×</button></div>'+html
  if(!modal.open)modal.showModal()
  modal.scrollTop=0
 }
@@ -284,7 +321,7 @@ function guide(i){
 function applyUse(i){
  const [,m,t,edge]=uses[i]
  p={...piece(),m,t,edge,w:p.w,h:p.h,n:p.n}
- more=false;modal.close();render()
+ manual=materialChosen=true;more=false;modal.close();render()
  $('editor').scrollIntoView()
 }
 
