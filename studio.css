@@ -78,6 +78,8 @@ dialog :is(select,input,textarea){max-width:100%}
 @media(max-width:850px) and (min-height:570px){#studio{display:block}.editorDialog{scroll-padding-top:min(36dvh,310px)}.canvasBox{display:contents}#board{position:sticky;top:-12px;background-color:#f1f8f8;z-index:3;max-height:34dvh}#board svg{max-height:34dvh}#studio .params{margin-top:8px}}
 .startWays{display:grid;grid-template-columns:1fr 1.48fr 1fr;gap:12px;margin:0 0 18px}
 .way{display:flex;align-items:center;text-align:left;justify-content:flex-start;background:white;border:1px solid #d6e2e4;border-radius:14px;min-width:0;padding:14px 18px;gap:12px;font-size:16px;line-height:1.28}
+.way small{text-wrap:balance}
+@media(max-width:360px){.way.manual,.way.shortcut{align-items:flex-start}}
 .way small,.partReview small{display:block;font-weight:400;margin-top:4px;font-size:14px}
 .way.manual{background:#e8f6f5;border-color:#72b9b4}
 .way.manual:before{content:'✓';background:#007a79;color:white;padding:3px 6px;border-radius:50%}
