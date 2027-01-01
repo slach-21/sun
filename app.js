@@ -67,8 +67,8 @@ function jumpServices(){
  if(section){section.scrollIntoView({block:'start'});section.querySelector('button').focus({preventScroll:true})}
 }
 function shapeChoices(){
- const icons={rect:'<rect x="3" y="4" width="32" height="20"/>',round:'<rect x="3" y="4" width="32" height="20" rx="8"/>',circle:'<circle cx="19" cy="14" r="11"/>',oval:'<ellipse cx="19" cy="14" rx="17" ry="10"/>'}
- return '<div class="shapeChoices" role="group" aria-label="Форма детали">'+Object.entries(shapes).map(([k,n])=>opt((p.shape||'rect')===k,"pickShape('"+k+"')",'<svg viewBox="0 0 38 28" width="38" height="28" fill="#c6eae9" stroke="#007a79" stroke-width="1.7">'+icons[k]+'</svg>'+n)).join('')+'</div>'
+ const icons={rect:'<rect x="2" y="3" width="28" height="18"/>',round:'<rect x="2" y="3" width="28" height="18" rx="6"/>',circle:'<circle cx="16" cy="12" r="10"/>',oval:'<ellipse cx="16" cy="12" rx="14" ry="9"/>'}
+ return '<div class="shapeChoices" role="group" aria-label="Форма детали">'+Object.entries(shapes).map(([k,n])=>opt((p.shape||'rect')===k,"pickShape('"+k+"')",'<svg aria-hidden="true" viewBox="0 0 32 24" width="32" height="24" shape-rendering="geometricPrecision" fill="#c6eae9" stroke="#007a79" stroke-width="2">'+icons[k]+'</svg>'+n)).join('')+'</div>'
 }
 let previousHeight
 function pickShape(shape){
@@ -106,16 +106,17 @@ function render(){
  <details class="pick" name="materialPick"><summary><span><small>Толщина</small>${t} мм</span>${icon('down',17)}</summary>
  <div class="pickOptions"><div class="between"><h3>Толщина</h3>${link(icon('help',17)+' Как выбрать?','thickness()')}</div>
  <div class="flex thickness">${Object.keys(rates).map(k=>opt(+k===t,'p.t='+k+';render()',k+' мм')).join('')}</div>
- ${info(m===4?'Минимальная площадь для расчёта — 0,5 м².':m===2?'Закалка рассчитывается минимум за 0,5 м² на деталь.':m===1?'Для настенного зеркала часто выбирают 4–6 мм.':m===3?'Для камина проверьте требования производителя. Для противопожарной конструкции нужно подтвердить соответствие стекла требованиям проекта.':t===4?'4 мм — частый выбор для окон и рамок.':'Подбор зависит от размеров, нагрузки и крепления.')}
+ ${info(m===4?'Минимальная площадь для расчёта — '+limits.glazing.toLocaleString('ru-RU')+' м².':m===2?'Закалка рассчитывается минимум за '+limits.hardening.toLocaleString('ru-RU')+' м² на деталь.':m===1?'Для настенного зеркала часто выбирают 4–6 мм.':m===3?'Для камина проверьте требования производителя. Для противопожарной конструкции нужно подтвердить соответствие стекла требованиям проекта.':t===4?'4 мм — частый выбор для окон и рамок.':'Подбор зависит от размеров, нагрузки и крепления.')}
  ${specialThickness([m,v]).length?`<details class="special" ${requestOnly(p)?'open':''}><summary>Другие толщины под заказ</summary><div class="flex">${specialThickness([m,v]).map(k=>opt(false,'specialRequest('+m+','+v+','+k+')',k+' мм')).join('')}</div></details>`:''}</div></details>
  </div>
  ${m===3?info('Для противопожарной конструкции подтвердите соответствие требованиям проекта.'):''}
- ${m===2||m===4?info('Минимальная площадь для расчёта '+(m===2?'закалки':'стеклопакета')+' — 0,5 м².'):''}
+ ${m===2||m===4?info('Минимальная площадь для расчёта '+(m===2?'закалки':'стеклопакета')+' — '+(m===2?limits.hardening:limits.glazing).toLocaleString('ru-RU')+' м².'):''}
  </section>
  <section class="dimensions"><div class="between"><h2><span>3</span>${m===4?'Размеры и количество':'Форма и размеры'}</h2>${m!==4?link('Чертёж','openStudio()'):''}</div>${m===4?'':shapeChoices()}${p.shape==='round'?field('Радиус углов, мм','p.radius',p.radius):''}<div class="row">${field(p.shape==='circle'?'Диаметр, мм':'Ширина, мм','p.w',p.w,p.shape==='circle'?'p.h=p.w;update()':'update()')}${p.shape==='circle'?'':field('Длина, мм','p.h',p.h)}<div><label>Количество</label>${stepper('p.n',p.n,'update()')}</div></div></section>
  ${m===4?info('Нестандартные стеклопакеты и обработка — по запросу.'):`<section class="services"><h2><span>4</span>Дополнительные услуги</h2>
  <button class="edgePick" onclick="edgeDialog()">${edgePic(p.edge)}<span><small>Обработка края</small>${['Без обработки · острый край','Техническая шлифовка','Матовая шлифовка','Полировка'][p.edge]}</span>${icon('down',18)}</button>
  <div class="addons">
+ ${addOns.map((a,i)=>opt(p.extras?.includes(i),'toggleAdded('+i+')',(p.extras?.includes(i)?'✓ ':'＋ ')+a.name)).join('')}
  ${!p.bevel?link(icon('plus',16)+' Фацет',"addService('bevel')"):''}
  ${m===1&&!p.film?link(icon('plus',16)+' Защитная плёнка',"addService('film')"):''}
  ${[0,2].includes(m)&&!p.hinge?link(icon('plus',16)+' Под петлю',"addService('hinge')"):''}
@@ -127,7 +128,7 @@ function render(){
  ${p.hinge?hingeOption():''}
  ${p.holes.length||p.cuts.length?'<small class="optional">Укажите размеры и количество для одной детали.</small>':''}
  ${p.holes.map((h,i)=>`<div class="entry hole"><div class="between">Отверстия ${link('Удалить','p.holes.splice('+i+',1);render()')}</div><div class="row">${field('Диаметр, мм','p.holes['+i+'].d',h.d)}${field('Количество','p.holes['+i+'].q',h.q)}</div><div class="more">${link('Отступы на чертеже','editGroup(p.holes['+i+'])')}</div></div>`).join('')}
- ${p.cuts.map((c,i)=>{const k='p.cuts['+i+'].';return `<div class="entry cut"><div class="between">Вырез ${link('Удалить','p.cuts.splice('+i+',1);render()')}</div><div class="cutChoices">${cuts.map((type,j)=>opt(c.kind===j,'setSide(p.cuts['+i+'],'+(j?-1:0)+');render()',cutPicture(j)+'<b>'+type+'</b><small>'+(j?'Внутри полотна':'От края полотна')+'</small>')).join('')}</div>${cutSettings(c,i)}${c.hinge?check('Индивидуальный вырез под петлю',k+'hinge',true):''}<small>Размеры выреза — до ⅓ соответствующей стороны.</small></div>`}).join('')}
+ ${p.cuts.map((c,i)=>{const k='p.cuts['+i+'].';return `<div class="entry cut"><div class="between">Вырез ${link('Удалить','p.cuts.splice('+i+',1);render()')}</div><div class="cutChoices">${cuts.map((type,j)=>opt(c.kind===j,'setSide(p.cuts['+i+'],'+(j?-1:0)+');render()',cutPicture(j)+'<b>'+type+'</b><small>'+(j?'Внутри полотна':'От края полотна')+'</small>')).join('')}</div>${cutSettings(c,i)}${c.hinge?check('Индивидуальный вырез под петлю',k+'hinge',true):''}<small>Размеры выреза — до ${divisionLabel()} соответствующей стороны.</small></div>`}).join('')}
  ${p.holes.length||p.cuts.length||p.hinge?link('Уточнить позиции на чертеже','openStudio()'):''}
  <small class="optional important">Для заявки понадобится фото или PDF с размерами.</small></section>`}
  <div class="floating between" id="mobile"></div>`
@@ -148,6 +149,11 @@ function cutSettings(c,i){
  `<div class="row">${field('Ширина, мм',key+'.size',c.size)}${field('Глубина, мм',key+'.depth',c.depth)}${field('Количество',key+'.q',c.q)}</div>
  ${!c.kind&&c.q===1?`<label>До начала выреза ${s.vertical?'сверху':'слева'}, мм<input type="number" step="0.1" min="0" value="${s.offset}" onchange="slideCut(p,geometry(p).find(a=>a.group===${key}),+this.value);update()"></label>`:''}
  <div class="more">${link('Положение на чертеже','editGroup('+key+')')}</div>`
+}
+function toggleAdded(i){
+ p.extras??=[]
+ p.extras=p.extras.includes(i)?p.extras.filter(k=>k!==i):[...p.extras,i]
+ render()
 }
 function edgeDialog(){
  if(p.bevel)return show('Полировка края','<p>Для фацета нужна полировка. Чтобы выбрать другую обработку, уберите фацет.</p>'+link('Убрать фацет и выбрать край','removeBevel();edgeDialog()'))
@@ -241,7 +247,7 @@ function update(){
  document.querySelectorAll('.cut').forEach((el,i)=>{const hint=el.lastElementChild;if(!hint||!p.cuts[i])return
  const risk=needsCutReview(p,p.cuts[i])
  hint.classList.toggle('danger',risk)
- hint.textContent=risk?riskText:'Размеры выреза — до ⅓ соответствующей стороны.'})
+ hint.textContent=risk?riskText():'Размеры выреза — до '+divisionLabel()+' соответствующей стороны.'})
  const r=calc(p),err=error(),sum=err||requestOnly(p)?'—':r.review?'По запросу':money(gross(r.net)),action=r.review?'Отдельный запрос':editing<0?'Добавить деталь в заказ':'Сохранить изменения'
  $('bag').innerHTML=icon('bag',23)+'<span>'+cart.length+'</span>'
 
@@ -252,7 +258,7 @@ function update(){
  <div class="rule"></div><h3>${catalog[p.m][p.v][0]} · ${p.t} мм</h3>
  ${line('Количество',p.n+' шт.')}
  ${r.review?'':priceLines(r,p)}
- <div class="rule"></div><div class="between total">Общая цена<b>${sum}</b></div><small>Включая НДС 24% · без доставки</small>
+ <div class="rule"></div><div class="between total">${r.quote&&!r.review?"Рассчитано":"Общая цена"}<b>${sum}</b></div><small>Включая НДС ${limits.tax}% · без доставки</small>
  ${err?'<p class="error">'+err+'</p>':r.review?riskWarning():r.quote?info('Услуги по запросу в сумму не входят.'):''}
  ${!err&&!r.review?'<div class="viewTools">'+link('Скачать расчёт (PDF)','downloadPDF()')+link('Ссылка на деталь','sharePart()')+'</div>':''}
  <button class="primary" onclick="add()" ${err?'disabled':''}>${icon('plus')}${action}</button>${cart.length?'<button class="outline wide" onclick="order()">Посмотреть заказ ('+cart.length+')</button>':''}`

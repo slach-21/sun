@@ -84,6 +84,7 @@ async function pdfFile(items,production=false,deliveryInfo=null,id='',contact=''
  await img.decode();ctx.drawImage(img,90,y,1060,636);y+=665
  }
  row('Край · '+edges[a.bevel?3:a.edge]+(a.bevel?' · фацет':'')+(a.film?' · защитная плёнка':''))
+ if(production)for(const i of a.extras||[])if(addOns[i])row(addOns[i].name)
  if(a.hinge)row(a.hinge.model+' · '+(a.hinge.right?'справа':'слева'))
  if(!production&&ls.length)row('Вид спереди. X от левого края, Y от верхнего, до центра.')
  if(!production)ls.forEach((o,j)=>{
@@ -100,7 +101,7 @@ async function pdfFile(items,production=false,deliveryInfo=null,id='',contact=''
  if(i===items.length-1){
  if(contact&&!production)row(contact)
  if(deliveryInfo)row(deliveryInfo.region+' · '+deliveryInfo.ship.name,production?'':money(gross(deliveryInfo.ship.cost)))
- if(!production)row('Итого с НДС 24%'+(!deliveryInfo?' · без доставки':'')+(items.some(a=>calc(a).quote)?' · без услуг по запросу':''),money(deliveryInfo?.total??orderGross(items)))
+ if(!production)row('Итого с НДС '+limits.tax+'%'+(!deliveryInfo?' · без доставки':'')+(items.some(a=>calc(a).quote)?' · без услуг по запросу':''),money(deliveryInfo?.total??orderGross(items)))
  }
  finish()
  }
@@ -134,7 +135,7 @@ function safePart(a){
  b.holes=a.holes.map(g=>({q:check(g.q,150),d:check(g.d),points:points(g)}))
  b.cuts=a.cuts.map(g=>({q:check(g.q,150),size:check(g.size),depth:check(g.depth),side:check(g.side,1,0),kind:check(g.kind,1,0),far:!!g.far,points:points(g)}))
  if(a.hinge&&[0,2].includes(m)&&b.t>=4&&b.t<=6)b.hinge={...furnitureHinge,q:check(a.hinge.q,150),right:!!a.hinge.right,points:points(a.hinge)}
- if(b.bevel)b.edge=3
+ if(b.bevel){b.edge=3;if(a.beforeBevel!=null)b.beforeBevel=check(a.beforeBevel,3,0)}
  if(geometryError(b,true)||m===4&&(b.holes.length||b.cuts.length||b.edge||b.bevel||b.shape!=='rect'))throw Error()
  return b
 }

@@ -242,26 +242,82 @@ dialog :is(select,input,textarea){max-width:100%}
 
 .brand #offingLogo{display:block;width:208px;height:auto;max-height:62px}
 @media(max-width:600px){.brand #offingLogo{width:min(48vw,183px)}}
-#testBar,.priceTabs{display:flex;align-items:center;justify-content:center;gap:12px}
-#testBar{background:#003e56;color:white;padding:8px;font-size:13px;flex-wrap:wrap}
-#testBar button,#testBar a{color:white;font-weight:600;background:none;padding:6px}
-#testBar button{background:#007c7a;border-radius:7px}
-.priceTabs{margin:16px 0;gap:4px;background:#edf7f6;border-radius:10px;padding:4px}
-.priceTabs button{flex:1;background:transparent;font-size:14px;padding:10px 3px;border-radius:8px}
-.priceTabs button[aria-pressed=true]{background:#007c7a;color:white}
-#pricePanel form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#pricePanel form>*{min-width:0;margin:0}
-#pricePanel form :is(button,output,div){grid-column:1/-1;color:#006966}
-#pricePanel .primary{color:#003e56}
-#pricePanel .link{display:block;margin:10px auto 0}
-#pricePanel .link[hidden]{display:none}
-#pricePanel label{display:flex;justify-content:space-between;flex-direction:column}
-@media(max-width:540px){#pricePanel form{grid-template-columns:1fr;gap:8px}#testBar{gap:4px;font-size:12px}}
-
-.priceAdds{display:flex;gap:8px}.priceAdds button{flex:1;background:#e4f4f3;color:#006966;padding:10px 0;border-radius:8px;font-size:14px}
-
 #editor .method .link{font-size:13px;padding:4px 0}
 
 .shapeChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:12px}
-#editor .shapeChoices .option{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;padding:8px 2px;font-size:13px;line-height:1.2;text-align:center;min-width:0}
-@media(max-width:550px){.shapeChoices{grid-template-columns:1fr 1fr}#editor .shapeChoices .option{flex-direction:row;font-size:12px}#editor .shapeChoices svg{width:26px;flex-shrink:0}}
+#editor .shapeChoices .option{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;padding:8px 2px;font-size:14px;line-height:1.2;text-align:center;min-width:0}
+#editor .shapeChoices svg{width:32px;height:24px;flex:none;display:block}
+@media(max-width:680px){.shapeChoices{grid-template-columns:1fr 1fr}#editor .shapeChoices .option{flex-direction:row;font-size:14px;min-height:54px;gap:8px;padding:6px;overflow-wrap:anywhere}}
+@media(max-width:420px){#editor .shapeChoices .option{flex-direction:column;min-height:76px}}
+@media(max-width:350px){#editor .shapeChoices .option{font-size:13px}}
+
+.adminEntry{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:10px;padding:9px 13px;background:#e6f5f3;color:#006965;text-decoration:none;font-size:14px;font-weight:600;white-space:nowrap}
+.adminEntry:hover,#manageTools button:hover{background:#d6eeeb}
+#testBar{display:flex;align-items:center;justify-content:center;gap:14px;background:#003e56;color:white;font-size:13px;padding:7px}
+#testBar a{color:white}
+#management{padding:0;width:min(860px,96%);height:min(820px,93dvh);max-height:96dvh;max-width:100%;overflow:hidden}
+#management[open]{display:flex;flex-direction:column}
+#management button,#createRate button{font-size:14px;min-height:40px;padding:6px 12px;border-radius:9px;white-space:nowrap}
+.manageTitle,.manageBottom,.manageTabs,.manageFilters{display:flex;align-items:center;gap:10px;padding:14px 24px}
+.manageTitle{justify-content:space-between;padding-top:21px}
+#management h2{margin:0 0 4px;font-size:24px}
+#management #leavePanel{font-size:25px;font-weight:400}
+.manageTabs{border-bottom:1px solid #dfe9eb;gap:8px;padding-block:0}
+#management .manageTabs button{border-radius:0;padding:10px 12px;color:#516c78;border-bottom:3px solid transparent}
+#management .manageTabs [aria-pressed=true]{color:#007572;border-color:#007572}
+.manageFilters{background:#f4f8f8;flex-wrap:wrap}
+#management :is(input,select){min-width:0;margin:0;height:40px;padding:6px 10px;font-size:15px;background:white;border-radius:8px}
+.manageFilters input,.manageFilters select{flex:1}
+#noPrice{border:1px solid #e8bc9c;color:#984211;background:#fff5e9}
+#manageTools #addType,#management #savePrices{background:#007975;color:white}
+#management #savePrices{background:#ffa12e;color:#003047}
+#management #savePrices:disabled{opacity:.55}
+#manageList{flex:1;overflow:auto;overscroll-behavior:contain;padding:0 24px 24px;min-height:0}
+#manageList h3{margin:20px 0 6px;font-size:17px}
+#manageList p{font-size:14px;color:#526c77;margin:6px 0}
+.manageRow{display:grid;grid-template-columns:1fr 150px 140px;gap:12px;align-items:center;border-bottom:1px solid #e1eaec;padding:9px 0}
+#management .manageRow label{margin:0;display:block;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.manageRow label small{display:block;font-size:13px;font-weight:400}
+.rateBox,.rowActions{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.rateBox input{width:115px;text-align:right;font-variant-numeric:tabular-nums}
+.rateBox span{white-space:nowrap}
+#management .unpriced input,#createRate #rateInput:placeholder-shown{background:#fff3e7;border:1px solid #d87738}
+#management .unpriced input::placeholder,#createRate input::placeholder{color:#934210;opacity:1}
+#management .activate,#tryPrice{color:#006e69;background:#e5f4f2}
+.needed{display:none;color:#a33917;font-weight:600}
+.unpriced .needed{display:block}
+.rowActions{flex-wrap:wrap}
+#management .rowActions button{padding:4px 8px;min-height:32px}
+.manageBottom{box-shadow:0 -4px 16px #003e560a;border-top:1px solid #dfe9eb}
+#feedback{flex:1;color:#006d68;font-size:14px}
+#feedback.bad,#createRate [role=alert],#management #resetTest{color:#ae272f}
+#createRate{width:min(440px,96%);max-height:93dvh;overflow:auto}
+#createRate .stockLabel{display:flex;align-items:center;gap:8px}
+#createRate .between button{margin:0;width:auto}
+#createRate input:read-only:not([type=checkbox]){background:#f0f5f5}
+@media(max-width:720px){
+ nav button[data-icon=help]{display:none!important}
+ .adminEntry{font-size:13px;padding:9px;gap:4px}
+ #management{width:100%;max-height:100dvh;height:100dvh;border-radius:0}
+ .manageTitle,.manageBottom,.manageTabs,.manageFilters{padding:10px 12px;gap:6px}
+ #management h2{font-size:20px}
+ .manageTitle small{font-size:12px}
+ #management .manageTabs{justify-content:space-between;gap:0;padding-block:0}
+ #management .manageTabs button{padding:8px 3px;font-size:13px}
+ .manageFilters{display:grid;grid-template-columns:1fr 1fr}
+ .manageFilters input:only-of-type:first-child{grid-column:1/-1}
+ #management #noPrice:last-child{grid-column:1/-1}
+ #management :is(input,select){font-size:16px}
+ #manageList{padding:0 14px 20px}
+ .manageRow{grid-template-columns:1fr 120px;gap:5px 8px}
+ .rowActions{grid-column:1/-1;justify-content:space-between}
+ .rowActions:not(:has(button),.unpriced .rowActions){display:none}
+ #management .manageRow label{font-size:14px}
+ #management button{padding-inline:7px;font-size:13px}
+ .manageBottom{flex-wrap:wrap;justify-content:space-between;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+ #feedback{order:-1;flex-basis:100%}
+ #feedback:empty{display:none}
+}
+@media(max-width:360px){.adminEntry{font-size:12px;padding:8px 5px}.adminEntry svg{display:none}#management .manageBottom button{padding-inline:5px;font-size:12px}}
+
+.grossHint{font-size:13px;font-weight:500;color:#456671}.grossHint:empty{display:none}.manageRow.unpriced .grossHint{display:none}.manageRow label,.addons .option{overflow-wrap:anywhere;min-width:0}#manageList .rateBox input:focus{outline:2px solid #007975;outline-offset:1px}

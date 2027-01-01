@@ -230,7 +230,7 @@ function insertPart(kind){
  const {w,h}=draft
  let g
  if(kind==='cut'){
- g={kind:0,side:0,size:Math.min(50,Math.floor(w/3)),depth:Math.min(30,Math.floor(h/3)),q:1}
+ g={kind:0,side:0,size:Math.min(50,Math.floor(w/limits.divisor)),depth:Math.min(30,Math.floor(h/limits.divisor)),q:1}
  draft.cuts.push(g)
  }else if(['left','right'].includes(kind)){
  draft.hinge=g={...furnitureHinge,q:2,right:kind==='right'}
@@ -266,9 +266,9 @@ function paint(){
  $('featureZoom').innerHTML=featureButtons()
  const cut=currentPart()
  const r=calc(draft)
- const canTurn=!issue&&cut?.type==='cut'&&cut.edge<0&&needsCutReview(draft,cut.group)&&cut.height<=draft.w/3&&cut.width<=draft.h/3
+ const canTurn=!issue&&cut?.type==='cut'&&cut.edge<0&&needsCutReview(draft,cut.group)&&cut.height<=draft.w/limits.divisor&&cut.width<=draft.h/limits.divisor
  $('rotateCut').hidden=!canTurn
- $('conflict').textContent=issue||(r.review?riskText:'')
+ $('conflict').textContent=issue||(r.review?riskText():'')
  $('applyDrawing').disabled=!!issue
  $('applyDrawing').textContent=r.review?'Отдельный запрос':studioConfirm?'Подтвердить деталь':'Применить чертёж'
  const item=currentPart()

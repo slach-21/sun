@@ -1,6 +1,6 @@
 let orderAttachment=null,riskQueue=cart.length?JSON.parse(localStorage[previewRiskKey]||'[]'):[]
-const riskText='Вырез больше трети стороны. Стекло может сломаться при обработке. Отправьте отдельный запрос, чтобы мастер оценил риск.'
-function riskWarning(){return '<p class="risk" role="alert">'+riskText+'</p>'}
+const riskText=()=>'Вырез больше '+divisionLabel()+' стороны. Стекло может сломаться при обработке. Отправьте отдельный запрос, чтобы мастер оценил риск.'
+function riskWarning(){return '<p class="risk" role="alert">'+riskText()+'</p>'}
 function attachDrawing(file){
  if(!file)return
  const dt=new DataTransfer();dt.items.add(file)
@@ -8,7 +8,7 @@ function attachDrawing(file){
  input.files=dt.files;input.dispatchEvent(new Event('change'))
 }
 function riskRequest(a,file=null,batch=false){
- const details={...a,material:materials[a.m],variant:catalog[a.m][a.v][0],onRequest:true,reason:'Вырез больше трети стороны'}
+ const details={...a,material:materials[a.m],variant:catalog[a.m][a.v][0],onRequest:true,reason:'Вырез больше '+divisionLabel()+' стороны'}
  const sizes=geometry(a).filter(o=>o.type==='cut').map(o=>(o.edge<0?'Внутри':sides[o.edge])+' '+o.width+' × '+o.height+' мм')
  show('Оценка риска поломки',riskWarning()+
  '<div class="notice"><b>'+details.material+' · '+details.variant+' · '+a.t+' мм</b><p>'+a.w+' × '+a.h+' мм · '+a.n+' шт.</p>'+sizes.join(' · ')+'</div>'+contacts(true))
@@ -49,7 +49,7 @@ function outsideOrder(){
  <div><b>${materials[a.m]} · ${catalog[a.m][a.v][0]}</b>
  <h3>${a.w} × ${a.h} × ${a.t} мм · ${a.n} шт.</h3>
  <small>${geometry(a).map(o=>o.d?'Отверстие Ø '+o.d+' мм':(o.edge<0?'Внутренний вырез':'Вырез '+sides[o.edge].toLowerCase())+' '+o.width+' × '+o.height+' мм').join(' · ')}</small></div>
- <div class="riskActions"><p>Вырез больше трети стороны. Есть риск поломки при обработке.</p><div class="between"><button class="outline" onclick="riskRequest(riskQueue[${i}])">Отдельный запрос</button>${link('Убрать','riskQueue.splice('+i+',1);save();drawBasket()')}</div></div></div>`).join('')}</section>`
+ <div class="riskActions"><p>Вырез больше ${divisionLabel()} стороны. Есть риск поломки при обработке.</p><div class="between"><button class="outline" onclick="riskRequest(riskQueue[${i}])">Отдельный запрос</button>${link('Убрать','riskQueue.splice('+i+',1);save();drawBasket()')}</div></div></div>`).join('')}</section>`
 }
 function save(){localStorage[previewCartKey]=JSON.stringify(cart);localStorage[previewRiskKey]=JSON.stringify(cart.length?riskQueue:[]);update()}
 function add(){
@@ -162,8 +162,8 @@ function totals(){
  const subtotal=orderGross(cart),total=(Math.round(subtotal*100)+grossCents(ship.cost||0))/100
  const pending=prices.some(r=>r.quote)
  $('subtotal').innerHTML='<div class="between total">Без доставки<b>'+money(subtotal)+'</b></div>'+(pending?info('Услуги по запросу в сумму не входят.'):'')
- $('finalSum').innerHTML=line('Итого с НДС',money(total))+line($('zone').value,ship.cost?'включено '+money(gross(ship.cost)):'бесплатно')+(pending?info('Сумма без услуг по запросу.'):'')
- $('totals').innerHTML=line('Детали',money(subtotal))+line(shippingLabel,ship.cost==null?'Укажите километры':money(gross(ship.cost)))+line('В том числе НДС 24%',money(total*vat/(1+vat)))+'<div class="between total">'+(ship.cost==null?'Без доставки':'Итого')+'<b>'+money(total)+'</b></div>'+(prices.some(r=>r.quote)?info('Услуги по запросу оплачиваются отдельно.'):'')+(needKm?info('Тариф от Таллинна — '+money(gross(2))+'/км с НДС.'):'')
+ $('finalSum').innerHTML=line('Итого с НДС',money(total))+line($('zone').value,ship.cost==null?'Укажите километры':ship.cost?'включено '+money(gross(ship.cost)):'бесплатно')+(pending?info('Сумма без услуг по запросу.'):'')
+ $('totals').innerHTML=line('Детали',money(subtotal))+line(shippingLabel,ship.cost==null?'Укажите километры':money(gross(ship.cost)))+line('В том числе НДС '+limits.tax+'%',money(total*vat/(1+vat)))+'<div class="between total">'+(ship.cost==null?'Без доставки':'Итого')+'<b>'+money(total)+'</b></div>'+(prices.some(r=>r.quote)?info('Услуги по запросу оплачиваются отдельно.'):'')+(needKm?info('Тариф от Таллинна — '+money(gross(tariffs.km))+'/км с НДС.'):'')
  return {ship,net,total:ship.cost==null?null:total,region:$('zone').value,km:needKm?+$('km').value:null}
 }
 async function submitRequest(e,fast){
@@ -178,7 +178,7 @@ async function submitRequest(e,fast){
  }
  if(files.reduce((a,f)=>a+f.size,0)>15*1024*1024){msg.textContent='Размер файлов превышает 15 МБ.';return}
  if(!fast){
- if(cart.some(a=>calc(a).review)){msg.textContent=riskText;return}
+ if(cart.some(a=>calc(a).review)){msg.textContent=riskText();return}
  const t=totals()
  if(t.ship.cost==null){msg.textContent='Укажите расстояние от Таллинна.';return}
  data.set('order',JSON.stringify({...t,items:cart.map(c=>({...c,material:materials[c.m],variant:catalog[c.m][c.v][0],...calc(c)}))}))
